@@ -9,10 +9,15 @@ export type Photo = {
   height: number;
   creationTime: number;
   duration: number;
+  live: boolean; // 原況照片
 };
 
-/** onPhone：原檔在手機上（刪了能空出手機空間）；false 表示只在 iCloud，大小是估的 */
-export type Size = { bytes: number; onPhone: boolean };
+/**
+ * 要另外讀的資訊（getAssetInfoAsync）：
+ * onPhone：原檔在手機上（刪了能空出手機空間）；false 表示只在 iCloud，大小是估的。
+ * favorite：在「照片」App 標成喜好。
+ */
+export type Meta = { bytes: number; onPhone: boolean; favorite: boolean };
 
 export type Access = 'all' | 'limited' | 'none';
 
@@ -54,6 +59,7 @@ export async function loadPage(after?: string, createdAfter?: number, first = 60
       height: a.height,
       creationTime: a.creationTime,
       duration: a.duration,
+      live: !!a.mediaSubtypes?.includes('livePhoto'),
     })),
     cursor: r.endCursor,
     hasNext: r.hasNextPage,
@@ -68,30 +74,33 @@ export async function countAll(): Promise<number> {
 }
 
 /** 讀不到真實大小時（例如只在 iCloud）用畫素或長度估 */
-export function estimateSize(p: Photo): Size {
+export function estimateSize(p: Photo): Meta {
   const bytes = p.isVideo
     ? Math.max(1, p.duration) * 1.5 * 1024 * 1024
     : Math.max(1, p.width * p.height) * 0.25;
-  return { bytes, onPhone: false };
+  return { bytes, onPhone: false, favorite: false };
 }
 
-const sizeCache = new Map<string, Size>();
+const metaCache = new Map<string, Meta>();
 
-export async function getSize(p: Photo): Promise<Size> {
-  const hit = sizeCache.get(p.id);
+export async function getMeta(p: Photo): Promise<Meta> {
+  const hit = metaCache.get(p.id);
   if (hit) return hit;
-  let size = estimateSize(p);
+  let meta = estimateSize(p);
   try {
     const info = await ML.getAssetInfoAsync(p.id, { shouldDownloadFromNetwork: false });
+    const favorite = !!info.isFavorite;
     if (info.localUri) {
       const bytes = new File(info.localUri).size;
-      size = { bytes: bytes && bytes > 0 ? bytes : size.bytes, onPhone: true };
+      meta = { bytes: bytes && bytes > 0 ? bytes : meta.bytes, onPhone: true, favorite };
+    } else {
+      meta = { ...meta, favorite };
     }
   } catch {
     // 讀不到就用估計值
   }
-  sizeCache.set(p.id, size);
-  return size;
+  metaCache.set(p.id, meta);
+  return meta;
 }
 
 /** 一次刪多張，iOS 只跳一次系統確認；按取消會回 false */

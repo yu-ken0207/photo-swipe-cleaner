@@ -52,7 +52,7 @@ export function Swipe({ s }: { s: Session }) {
 
       <View style={styles.deckWrap}>
         {s.current ? (
-          <Deck ref={deck} cards={s.cards} sizes={s.sizes} enterFrom={s.enterFrom} onSwiped={s.swiped} onOpen={setOpen} />
+          <Deck ref={deck} cards={s.cards} metas={s.metas} enterFrom={s.enterFrom} onSwiped={s.swiped} onOpen={setOpen} />
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>{s.loaded ? '全部滑完了' : '讀取中…'}</Text>

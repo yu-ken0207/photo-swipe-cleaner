@@ -15,7 +15,8 @@ import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { BORDER, C, hardShadow } from '../theme';
 import { formatBytes, formatDate, formatDuration } from '../format';
-import type { Photo, Size } from '../photos';
+import type { Meta, Photo } from '../photos';
+import { Stickers } from './Sticker';
 import { Icon } from './Icon';
 
 import type { Dir } from '../logic';
@@ -26,7 +27,7 @@ export type DeckHandle = { fly: (dir: Dir) => void };
 
 type Props = {
   cards: Photo[]; // 第一張在最上面，最多三張
-  sizes: Record<string, Size>;
+  metas: Record<string, Meta>;
   enterFrom?: { id: string; dir: Dir }; // 回上一張時，卡片從這個方向飛回來
   onSwiped: (dir: Dir) => void;
   onOpen: (p: Photo) => void;
@@ -36,7 +37,7 @@ const SPRING = { damping: 18, stiffness: 220, mass: 0.9 };
 const BACK_SCALE = [1, 0.94, 0.88];
 const BACK_Y = [0, 14, 28];
 
-export const Deck = forwardRef<DeckHandle, Props>(function Deck({ cards, sizes, enterFrom, onSwiped, onOpen }, ref) {
+export const Deck = forwardRef<DeckHandle, Props>(function Deck({ cards, metas, enterFrom, onSwiped, onOpen }, ref) {
   const { width } = useWindowDimensions();
   const drag = useSharedValue(0); // 最上面那張拖了多遠（0～1），讓後面的卡片跟著放大
   const topRef = useRef<DeckHandle>(null);
@@ -58,7 +59,7 @@ export const Deck = forwardRef<DeckHandle, Props>(function Deck({ cards, sizes, 
             key={p.id}
             ref={i === 0 ? topRef : undefined}
             photo={p}
-            size={sizes[p.id]}
+            meta={metas[p.id]}
             role={i}
             width={width}
             drag={drag}
@@ -74,7 +75,7 @@ export const Deck = forwardRef<DeckHandle, Props>(function Deck({ cards, sizes, 
 
 type CardProps = {
   photo: Photo;
-  size?: Size;
+  meta?: Meta;
   role: number;
   width: number;
   drag: SharedValue<number>;
@@ -84,7 +85,7 @@ type CardProps = {
 };
 
 const Card = forwardRef<DeckHandle, CardProps>(function Card(
-  { photo, size, role, width, drag, enterDir, onSwiped, onOpen },
+  { photo, meta, role, width, drag, enterDir, onSwiped, onOpen },
   ref,
 ) {
   const tx = useSharedValue(enterDir ? enterDir * width * 1.3 : 0);
@@ -174,12 +175,17 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
     transform: [{ rotate: '10deg' }, { scale: interpolate(tx.value, [20, threshold], [0.8, 1], Extrapolation.CLAMP) }],
   }));
 
+  // 往右拖時「留下」印章出現在左上角，貼紙先淡出讓位
+  const stickerFade = useAnimatedStyle(() => ({
+    opacity: interpolate(tx.value, [0, threshold * 0.5], [1, 0], Extrapolation.CLAMP),
+  }));
+
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
         style={[styles.card, isTop && hardShadow(6), cardStyle]}
         accessible={isTop}
-        accessibilityLabel={`${formatDate(photo.creationTime)}，${photo.isVideo ? '影片' : '照片'}`}
+        accessibilityLabel={`${formatDate(photo.creationTime)}，${meta?.favorite ? '喜好的' : ''}${photo.isVideo ? '影片' : photo.live ? '原況照片' : '照片'}`}
         accessibilityHint="往左滑刪除，往右滑留下，點一下看完整照片"
       >
         <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={photo.id} transition={0} />
@@ -189,6 +195,9 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
             <Icon name="play" size={64} color="#fff" />
           </View>
         )}
+        <Animated.View style={[styles.stickers, stickerFade]} pointerEvents="none">
+          <Stickers photo={photo} favorite={!!meta?.favorite} />
+        </Animated.View>
         {isTop && (
           <>
             <Animated.View style={[styles.stamp, styles.stampDel, delStamp]} pointerEvents="none">
@@ -206,7 +215,7 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
           <View style={styles.metaRow}>
             {photo.isVideo && <Text style={styles.metaSub}>{formatDuration(photo.duration)} · </Text>}
             <Text style={[styles.metaSub, photo.isVideo && styles.metaBig]}>
-              {size ? `${size.onPhone ? '' : 'iCloud・約 '}${formatBytes(size.bytes)}` : ' '}
+              {meta ? `${meta.onPhone ? '' : 'iCloud・約 '}${formatBytes(meta.bytes)}` : ' '}
             </Text>
           </View>
         </View>
@@ -240,6 +249,7 @@ const styles = StyleSheet.create({
     borderColor: C.ink,
     ...hardShadow(3),
   },
+  stickers: { position: 'absolute', top: 18, left: 18 },
   stampDel: { right: 22, backgroundColor: C.coral },
   stampKeep: { left: 22, backgroundColor: C.mint },
   stampText: { color: '#fff', fontSize: 24, fontWeight: '900' },

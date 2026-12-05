@@ -33,6 +33,7 @@ PicCrush 對使用者的承諾：**程式碼開源、一次買斷、沒有廣告
 | react-native-safe-area-context | 安全區域 | 待查 | | |
 | react-native-svg | 圖示 | 待查 | | |
 | react-native-worklets | 動畫執行緒 | 待查 | | |
+| expo-store-review | 跳出系統評分視窗（只呼叫 iOS 內建功能） | 待查 | | |
 
 收費功能做好後，把 StoreKit 用的套件也加進來。
 

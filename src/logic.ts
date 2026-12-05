@@ -2,7 +2,7 @@
  * 滑動整理的純邏輯（不碰相簿、不碰畫面），方便單元測試。
  * 照片依拍攝時間由舊到新排；index 指向最上面那張。
  */
-import type { Photo, Size } from './photos';
+import type { Meta, Photo } from './photos';
 
 export type Dir = -1 | 1; // -1 往左＝刪除，1 往右＝留下
 export type Decision = { id: string; dir: Dir };
@@ -13,10 +13,15 @@ export type Deck = {
   photos: Photo[];
   index: number;
   history: Decision[]; // 這一輪的決定
-  rescued: ReadonlySet<string>; // 待刪除裡被救回的
+  /** 待刪除裡被點過的：一般照片點了是救回，喜好照片（預設救回）點了是改成刪除 */
+  flipped: ReadonlySet<string>;
 };
 
-export const emptyDeck: Deck = { photos: [], index: 0, history: [], rescued: new Set() };
+/** 這張是不是喜好照片 */
+export type IsFavorite = (id: string) => boolean;
+export const noFavorite: IsFavorite = () => false;
+
+export const emptyDeck: Deck = { photos: [], index: 0, history: [], flipped: new Set() };
 
 export type SwipeResult = {
   deck: Deck;
@@ -36,16 +41,21 @@ export function swipe(d: Deck, dir: Dir, hasMore: boolean): SwipeResult | null {
 export function undo(d: Deck): { deck: Deck; restored: Decision } | null {
   const last = d.history[d.history.length - 1];
   if (!last) return null;
-  const rescued = new Set(d.rescued);
-  rescued.delete(last.id);
-  return { deck: { ...d, history: d.history.slice(0, -1), index: d.index - 1, rescued }, restored: last };
+  const flipped = new Set(d.flipped);
+  flipped.delete(last.id);
+  return { deck: { ...d, history: d.history.slice(0, -1), index: d.index - 1, flipped }, restored: last };
 }
 
-export function toggleRescue(d: Deck, id: string): Deck {
-  const rescued = new Set(d.rescued);
-  if (rescued.has(id)) rescued.delete(id);
-  else rescued.add(id);
-  return { ...d, rescued };
+export function flip(d: Deck, id: string): Deck {
+  const flipped = new Set(d.flipped);
+  if (flipped.has(id)) flipped.delete(id);
+  else flipped.add(id);
+  return { ...d, flipped };
+}
+
+/** 待刪除裡這張要留下嗎：喜好照片預設留下，點過就反過來 */
+export function isKept(d: Deck, id: string, fav: IsFavorite): boolean {
+  return fav(id) !== d.flipped.has(id);
 }
 
 /** 這一輪往左滑的照片（含被救回的） */
@@ -55,8 +65,8 @@ export function pendingOf(d: Deck): Photo[] {
 }
 
 /** 真的要刪的照片（扣掉救回的） */
-export function toDeleteOf(d: Deck): Photo[] {
-  return pendingOf(d).filter((p) => !d.rescued.has(p.id));
+export function toDeleteOf(d: Deck, fav: IsFavorite): Photo[] {
+  return pendingOf(d).filter((p) => !isKept(d, p.id, fav));
 }
 
 /** 照片從相簿刪掉後，從清單拿掉，index 跟著往前 */
@@ -71,17 +81,17 @@ export function removePhotos(d: Deck, gone: ReadonlySet<string>): Deck {
 }
 
 export function startRound(d: Deck): Deck {
-  return { ...d, history: [], rescued: new Set() };
+  return { ...d, history: [], flipped: new Set() };
 }
 
 export type RoundStats = { deleted: number; kept: number; rescued: number; total: number };
 
-export function roundStats(d: Deck, deleted: number): RoundStats {
+export function roundStats(d: Deck, deleted: number, fav: IsFavorite): RoundStats {
   const left = d.history.filter((h) => h.dir === -1).length;
   return {
     deleted,
     kept: d.history.length - left,
-    rescued: d.rescued.size,
+    rescued: pendingOf(d).filter((p) => isKept(d, p.id, fav)).length,
     total: d.history.length,
   };
 }
@@ -116,7 +126,7 @@ export type Space = { phone: number; cloud: number };
 
 export const noSpace: Space = { phone: 0, cloud: 0 };
 
-export function spaceOf(list: { id: string }[], sizes: Record<string, Size>): Space {
+export function spaceOf(list: { id: string }[], sizes: Record<string, Meta>): Space {
   return list.reduce<Space>((s, p) => {
     const z = sizes[p.id];
     if (!z) return s;
@@ -126,4 +136,11 @@ export function spaceOf(list: { id: string }[], sizes: Record<string, Size>): Sp
 
 export function addSpace(a: Space, b: Space): Space {
   return { phone: a.phone + b.phone, cloud: a.cloud + b.cloud };
+}
+
+/** 第幾輪結算時請使用者評分（系統的評分視窗，之後由系統控制次數） */
+export const REVIEW_AT_ROUND = 3;
+
+export function shouldAskReview(roundsDone: number): boolean {
+  return roundsDone === REVIEW_AT_ROUND;
 }

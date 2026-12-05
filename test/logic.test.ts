@@ -11,7 +11,10 @@ import {
   startRound,
   swipe,
   toDeleteOf,
-  toggleRescue,
+  flip,
+  isKept,
+  noFavorite,
+  shouldAskReview,
   undo,
   type Deck,
 } from '../src/logic';
@@ -25,6 +28,7 @@ const photo = (n: number, t = n * 1000): Photo => ({
   height: 100,
   creationTime: t,
   duration: 0,
+  live: false,
 });
 const deckOf = (n: number): Deck => ({ ...emptyDeck, photos: Array.from({ length: n }, (_, i) => photo(i + 1)) });
 
@@ -82,33 +86,33 @@ describe('回上一張', () => {
 
   test('救回之後又回上一張，救回的標記一起拿掉', () => {
     let d = play(deckOf(5), 'L');
-    d = toggleRescue(d, 'p1');
+    d = flip(d, 'p1');
     const r = undo(d)!;
-    expect(r.deck.rescued.has('p1')).toBe(false);
+    expect(r.deck.flipped.has('p1')).toBe(false);
   });
 });
 
 describe('待刪除與救回', () => {
   test('救回的不會被刪，再點一次改回刪除', () => {
     let d = play(deckOf(5), 'LLR');
-    d = toggleRescue(d, 'p2');
-    expect(toDeleteOf(d).map((p) => p.id)).toEqual(['p1']);
-    d = toggleRescue(d, 'p2');
-    expect(toDeleteOf(d).map((p) => p.id)).toEqual(['p1', 'p2']);
+    d = flip(d, 'p2');
+    expect(toDeleteOf(d, noFavorite).map((p) => p.id)).toEqual(['p1']);
+    d = flip(d, 'p2');
+    expect(toDeleteOf(d, noFavorite).map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
   test('結算數字：刪除、留下、救回', () => {
     let d = play(deckOf(6), 'LLRRL');
-    d = toggleRescue(d, 'p5');
-    expect(roundStats(d, 2)).toEqual({ deleted: 2, kept: 2, rescued: 1, total: 5 });
+    d = flip(d, 'p5');
+    expect(roundStats(d, 2, noFavorite)).toEqual({ deleted: 2, kept: 2, rescued: 1, total: 5 });
   });
 
   test('新的一輪清空決定和救回', () => {
     let d = play(deckOf(5), 'LR');
-    d = toggleRescue(d, 'p1');
+    d = flip(d, 'p1');
     d = startRound(d);
     expect(d.history).toEqual([]);
-    expect(d.rescued.size).toBe(0);
+    expect(d.flipped.size).toBe(0);
     expect(d.index).toBe(2);
   });
 });
@@ -160,11 +164,43 @@ describe('記住滑到哪裡', () => {
 
 describe('能空出多少空間', () => {
   test('手機上的原檔和只在 iCloud 的分開算，沒讀到大小的不算', () => {
-    const sizes = { a: { bytes: 100, onPhone: true }, b: { bytes: 40, onPhone: false }, c: { bytes: 5, onPhone: true } };
+    const sizes = { a: { bytes: 100, onPhone: true, favorite: false }, b: { bytes: 40, onPhone: false, favorite: false }, c: { bytes: 5, onPhone: true, favorite: false } };
     expect(spaceOf([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'x' }], sizes)).toEqual({ phone: 105, cloud: 40 });
   });
 
   test('相加', () => {
     expect(addSpace({ phone: 1, cloud: 2 }, { phone: 10, cloud: 20 })).toEqual({ phone: 11, cloud: 22 });
+  });
+});
+
+describe('喜好照片', () => {
+  const fav = (id: string) => id === 'p2';
+  function leftAll(n: number) {
+    let d = { ...emptyDeck, photos: Array.from({ length: n }, (_, i) => photo(i + 1)) };
+    for (let i = 0; i < n; i++) d = swipe(d, -1, false)!.deck;
+    return d;
+  }
+
+  test('往左滑的喜好照片預設救回，不會被刪', () => {
+    const d = leftAll(3);
+    expect(isKept(d, 'p2', fav)).toBe(true);
+    expect(toDeleteOf(d, fav).map((p) => p.id)).toEqual(['p1', 'p3']);
+  });
+
+  test('喜好照片點一下改成刪除，一般照片點一下救回', () => {
+    let d = leftAll(3);
+    d = flip(d, 'p2');
+    d = flip(d, 'p3');
+    expect(toDeleteOf(d, fav).map((p) => p.id)).toEqual(['p1', 'p2']);
+  });
+
+  test('救回數包含預設救回的喜好照片', () => {
+    expect(roundStats(leftAll(3), 2, fav).rescued).toBe(1);
+  });
+});
+
+describe('評分', () => {
+  test('只在第 3 輪結算時請使用者評分', () => {
+    expect([1, 2, 3, 4, 10].map(shouldAskReview)).toEqual([false, false, true, false, false]);
   });
 });

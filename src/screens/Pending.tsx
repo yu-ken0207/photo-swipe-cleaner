@@ -2,10 +2,11 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View, useWind
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BORDER, C } from '../theme';
+import { BORDER, C, hardShadow } from '../theme';
 import { formatBytes } from '../format';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
+import { Stickers } from '../components/Sticker';
 import type { Session } from '../session';
 
 export function Pending({ s }: { s: Session }) {
@@ -28,6 +29,13 @@ export function Pending({ s }: { s: Session }) {
         </View>
       </View>
 
+      {s.favoritesKept > 0 && (
+        <View style={styles.favNote}>
+          <Icon name="heart" size={18} color={C.coral} />
+          <Text style={styles.favNoteText}>有 {s.favoritesKept} 張是你的喜好照片，已經先幫你救回</Text>
+        </View>
+      )}
+
       <FlatList
         data={s.pending}
         keyExtractor={(p) => p.id}
@@ -35,31 +43,33 @@ export function Pending({ s }: { s: Session }) {
         columnWrapperStyle={{ gap: 6 }}
         contentContainerStyle={{ gap: 6, paddingHorizontal: 22, paddingBottom: 170 }}
         renderItem={({ item }) => {
-          const saved = s.rescued.has(item.id);
-          const size = s.sizes[item.id];
+          const kept = s.isKept(item.id);
+          const fav = s.isFavorite(item.id);
+          const meta = s.metas[item.id];
           return (
             <Pressable
               onPress={() => {
                 Haptics.selectionAsync();
-                s.toggleRescue(item.id);
+                s.flip(item.id);
               }}
               accessibilityRole="button"
-              accessibilityLabel={saved ? '已救回，點一下改回刪除' : '點一下救回'}
+              accessibilityLabel={`${fav ? '喜好照片，' : ''}${kept ? '已救回，點一下改成刪除' : '點一下救回'}`}
               style={[styles.cell, { width: cell, height: cell * 1.33 }]}
             >
               <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={item.id} />
-              {saved ? (
+              {kept ? (
                 <View style={styles.rescued}>
-                  <Icon name="restore" size={26} color="#fff" />
-                  <Text style={styles.rescuedText}>已救回</Text>
+                  <Icon name="restore" size={fav ? 22 : 26} color="#fff" />
+                  <Text style={styles.rescuedText}>{fav ? '先幫你救回\n點一下改刪除' : '已救回'}</Text>
                 </View>
               ) : (
-                size && (
+                meta && (
                   <View style={styles.sz}>
-                    <Text style={styles.szText}>{size.onPhone ? '' : 'iCloud '}{formatBytes(size.bytes)}</Text>
+                    <Text style={styles.szText}>{meta.onPhone ? '' : 'iCloud '}{formatBytes(meta.bytes)}</Text>
                   </View>
                 )
               )}
+              <Stickers photo={item} favorite={fav} small style={styles.stickers} />
             </Pressable>
           );
         }}
@@ -98,7 +108,22 @@ const styles = StyleSheet.create({
   sz: { position: 'absolute', right: 6, bottom: 6, backgroundColor: C.ink, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 },
   szText: { color: '#fff', fontSize: 11, fontWeight: '800' },
   rescued: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,24,0.62)', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  rescuedText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  rescuedText: { color: '#fff', fontSize: 12.5, fontWeight: '900', textAlign: 'center', lineHeight: 17 },
+  stickers: { position: 'absolute', top: 6, left: 6 },
+  favNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 22,
+    marginBottom: 12,
+    padding: 10,
+    backgroundColor: C.white,
+    borderWidth: BORDER,
+    borderColor: C.ink,
+    borderRadius: 16,
+    ...hardShadow(3),
+  },
+  favNoteText: { flex: 1, color: C.ink, fontSize: 13.5, fontWeight: '700' },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 14, backgroundColor: C.bg },
   note: { color: C.sub, fontSize: 12.5, textAlign: 'center', marginBottom: 12 },
   cta: { height: 62, borderRadius: 20 },

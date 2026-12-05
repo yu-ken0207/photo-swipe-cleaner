@@ -1,8 +1,8 @@
 import { File, Paths } from 'expo-file-system';
 import { noSpace, type Progress, type Space } from './logic';
 
-/** 存在手機上的進度：滑到哪裡、今天刪掉的照片能空出多少 */
-export type Saved = { progress: Progress | null; day: string; savedToday: Space };
+/** 存在手機上的進度：滑到哪裡、今天刪掉的照片能空出多少、總共完成幾輪 */
+export type Saved = { progress: Progress | null; day: string; savedToday: Space; rounds: number };
 
 const file = () => new File(Paths.document, 'progress.json');
 
@@ -12,7 +12,7 @@ export function today(now = new Date()): string {
 
 /** 讀檔內容轉成進度；換日了就把「今天」歸零 */
 export function parseSaved(text: string | null, day: string): Saved {
-  const empty: Saved = { progress: null, day, savedToday: noSpace };
+  const empty: Saved = { progress: null, day, savedToday: noSpace, rounds: 0 };
   if (!text) return empty;
   try {
     const v = JSON.parse(text);
@@ -23,7 +23,8 @@ export function parseSaved(text: string | null, day: string): Saved {
     const t = v.savedToday;
     const savedToday =
       v.day === day && t && typeof t.phone === 'number' && typeof t.cloud === 'number' ? { phone: t.phone, cloud: t.cloud } : noSpace;
-    return { progress, day, savedToday };
+    const rounds = typeof v.rounds === 'number' ? v.rounds : 0;
+    return { progress, day, savedToday, rounds };
   } catch {
     return empty;
   }

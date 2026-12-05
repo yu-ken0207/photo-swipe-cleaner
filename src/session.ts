@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { countAll, deletePhotos, getSize, loadPage, type Size } from './photos';
+import { countAll, deletePhotos, getMeta, loadPage, type Meta } from './photos';
 import {
   ROUND,
   addSpace,
@@ -14,14 +14,17 @@ import {
   startRound as resetRound,
   swipe as swipeDeck,
   toDeleteOf,
-  toggleRescue as toggle,
+  flip as flipDeck,
+  isKept as keptIn,
   undo as undoDeck,
   type Deck,
   type Dir,
+  type IsFavorite,
   type Progress,
   type Space,
 } from './logic';
 import { loadSaved, today, writeSaved } from './progress';
+import { maybeAskReview } from './review';
 
 export { ROUND };
 
@@ -35,8 +38,9 @@ export function useSession() {
   const [base, setBase] = useState(0); // 之前已經滑過幾張（接著滑時，清單是從那裡開始的）
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [sizes, setSizes] = useState<Record<string, Size>>({});
+  const [metas, setMetas] = useState<Record<string, Meta>>({});
   const [savedToday, setSavedToday] = useState<Space>(noSpace);
+  const [rounds, setRounds] = useState(0);
   const [lastRound, setLastRound] = useState<RoundResult | null>(null);
   const [enterFrom, setEnterFrom] = useState<{ id: string; dir: Dir } | undefined>();
   const [deleting, setDeleting] = useState(false);
@@ -67,6 +71,7 @@ export function useSession() {
     const saved = await loadSaved();
     progress.current = saved.progress;
     setSavedToday(saved.savedToday);
+    setRounds(saved.rounds);
     cursor.current = undefined;
     hasNext.current = true;
     setDeck(emptyDeck);
@@ -92,27 +97,34 @@ export function useSession() {
   useEffect(() => {
     deck.photos
       .slice(deck.index, deck.index + 4)
-      .filter((p) => !sizes[p.id])
-      .forEach((p) => getSize(p).then((s) => setSizes((prev) => (prev[p.id] ? prev : { ...prev, [p.id]: s }))));
-  }, [deck.index, deck.photos, sizes]);
+      .filter((p) => !metas[p.id])
+      .forEach((p) => getMeta(p).then((s) => setMetas((prev) => (prev[p.id] ? prev : { ...prev, [p.id]: s }))));
+  }, [deck.index, deck.photos, metas]);
 
   const pending = pendingOf(deck);
-  const toDelete = toDeleteOf(deck);
+  const fav: IsFavorite = (id) => !!metas[id]?.favorite;
+  const isKept = (id: string) => keptIn(deck, id, fav);
+  const toDelete = toDeleteOf(deck, fav);
   const finished = loaded && deck.index >= deck.photos.length && !hasNext.current;
 
   /** 一輪結束：記住進度、算結果、到結算畫面 */
   const finishRound = useCallback(
     (d: Deck, saved: Space, deleted: number) => {
-      const stats = roundStats(d, deleted);
+      const stats = roundStats(d, deleted, fav);
       const today0 = addSpace(savedToday, saved);
       progress.current = progressAfter(d, progress.current);
-      writeSaved({ progress: progress.current, day: today(), savedToday: today0 });
+      const rounds0 = rounds + 1;
+      writeSaved({ progress: progress.current, day: today(), savedToday: today0, rounds: rounds0 });
       setSavedToday(today0);
+      setRounds(rounds0);
       setLastRound({ ...stats, saved, seconds: Math.round((Date.now() - roundStartedAt.current) / 1000) });
       setDeck(d);
       setPhase('done');
+      // 結算畫面出來後再跳，避免蓋住動畫
+      setTimeout(() => maybeAskReview(rounds0), 1200);
     },
-    [savedToday],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedToday, rounds, metas],
   );
 
   const startRound = useCallback(() => {
@@ -145,7 +157,7 @@ export function useSession() {
     setEnterFrom({ id: r.restored.id, dir: r.restored.dir });
   }, [deck]);
 
-  const toggleRescue = useCallback((id: string) => setDeck((d) => toggle(d, id)), []);
+  const flip = useCallback((id: string) => setDeck((d) => flipDeck(d, id)), []);
 
   const confirmDelete = useCallback(async () => {
     if (toDelete.length === 0) {
@@ -156,15 +168,15 @@ export function useSession() {
     const ok = await deletePhotos(toDelete.map((p) => p.id));
     setDeleting(false);
     if (!ok) return; // 在系統確認按了取消，留在這頁
-    const saved = spaceOf(toDelete, sizes);
-    const stats = roundStats(deck, toDelete.length);
+    const saved = spaceOf(toDelete, metas);
+    const stats = roundStats(deck, toDelete.length, fav);
     const after = removePhotos(deck, new Set(toDelete.map((p) => p.id)));
     setTotal((t) => t - toDelete.length);
     // removePhotos 會把刪掉的從 history 拿掉，統計要用刪除前的
-    finishRound({ ...after, history: deck.history, rescued: deck.rescued }, saved, stats.deleted);
+    finishRound({ ...after, history: deck.history, flipped: deck.flipped }, saved, stats.deleted);
     setDeck(after);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toDelete, deck, finishRound, sizes]);
+  }, [toDelete, deck, finishRound, metas]);
 
   return {
     phase,
@@ -174,11 +186,13 @@ export function useSession() {
     index: base + deck.index,
     cards: deck.photos.slice(deck.index, deck.index + 3),
     current: deck.photos[deck.index],
-    sizes,
+    metas,
     pending,
     toDelete,
-    toDeleteSpace: spaceOf(toDelete, sizes),
-    rescued: deck.rescued,
+    toDeleteSpace: spaceOf(toDelete, metas),
+    isKept,
+    isFavorite: fav,
+    favoritesKept: pending.filter((p) => fav(p.id) && isKept(p.id)).length,
     roundDone: deck.history.length,
     canUndo: deck.history.length > 0,
     finished,
@@ -191,7 +205,7 @@ export function useSession() {
     goPending,
     swiped,
     undo,
-    toggleRescue,
+    flip,
     confirmDelete,
   };
 }
