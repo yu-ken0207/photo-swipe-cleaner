@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "整理相簿",
-    "slug": "swipe-clean",
+    "name": "PicCrush",
+    "slug": "photo-swipe-cleaner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,7 +9,7 @@
     "ios": {
       "supportsTablet": false,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "讀取照片讓你一張一張滑過、決定要刪掉還是留下。照片不會上傳。"
+        "NSPhotoLibraryUsageDescription": "PicCrush shows your photos one by one so you can swipe to keep or delete them. Photos never leave your phone."
       }
     },
     "android": {
@@ -26,6 +26,9 @@
     },
     "plugins": [
       "expo-image"
-    ]
+    ],
+    "locales": {
+      "zh-Hant": "./locales/zh-Hant.json"
+    }
   }
 }
