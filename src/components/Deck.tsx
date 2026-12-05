@@ -18,7 +18,9 @@ import { formatBytes, formatDate, formatDuration } from '../format';
 import type { Photo, Size } from '../photos';
 import { Icon } from './Icon';
 
-export type Dir = -1 | 1; // -1 往左＝刪除，1 往右＝留下
+import type { Dir } from '../logic';
+
+export type { Dir };
 
 export type DeckHandle = { fly: (dir: Dir) => void };
 

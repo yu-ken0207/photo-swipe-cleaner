@@ -35,10 +35,12 @@ export async function pickMorePhotos(): Promise<void> {
 export type Page = { items: Photo[]; cursor?: string; hasNext: boolean; total: number };
 
 /** 舊的照片先滑：依拍攝時間由舊到新 */
-export async function loadPage(after?: string, first = 60): Promise<Page> {
+export async function loadPage(after?: string, createdAfter?: number, first = 60): Promise<Page> {
   const r = await ML.getAssetsAsync({
     first,
     after,
+    // 往前退 1 毫秒，同一時間拍的照片也拿回來，再由 dropSeen 拿掉滑過的
+    createdAfter: createdAfter === undefined ? undefined : createdAfter - 1,
     mediaType: [ML.MediaType.photo, ML.MediaType.video],
     sortBy: [[ML.SortBy.creationTime, true]],
   });
@@ -56,6 +58,12 @@ export async function loadPage(after?: string, first = 60): Promise<Page> {
     hasNext: r.hasNextPage,
     total: r.totalCount,
   };
+}
+
+/** 相簿裡照片和影片的總數 */
+export async function countAll(): Promise<number> {
+  const r = await ML.getAssetsAsync({ first: 1, mediaType: [ML.MediaType.photo, ML.MediaType.video] });
+  return r.totalCount;
 }
 
 /** 讀不到真實大小時（例如只在 iCloud）用畫素或長度估 */
