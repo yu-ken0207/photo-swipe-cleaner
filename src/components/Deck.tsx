@@ -206,7 +206,7 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
           <View style={styles.metaRow}>
             {photo.isVideo && <Text style={styles.metaSub}>{formatDuration(photo.duration)} · </Text>}
             <Text style={[styles.metaSub, photo.isVideo && styles.metaBig]}>
-              {size ? `${size.estimated ? '約 ' : ''}${formatBytes(size.bytes)}` : ' '}
+              {size ? `${size.onPhone ? '' : 'iCloud・約 '}${formatBytes(size.bytes)}` : ' '}
             </Text>
           </View>
         </View>

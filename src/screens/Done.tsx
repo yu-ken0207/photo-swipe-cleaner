@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatCount, splitBytes } from '../format';
+import { formatCount, spaceNote, splitBytes } from '../format';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import type { Session } from '../session';
@@ -23,7 +23,8 @@ export function Done({ s }: { s: Session }) {
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   if (!r) return null;
-  const [num, unit] = splitBytes(r.saved);
+  const phone = r.saved.phone;
+  const [num, unit] = splitBytes(phone);
   const mins = Math.max(1, Math.round(r.seconds / 60));
 
   return (
@@ -33,12 +34,13 @@ export function Done({ s }: { s: Session }) {
       </Animated.View>
       <Text style={styles.lab}>這一輪整理好了</Text>
       <Animated.Text style={[styles.big, popStyle]}>
-        {r.saved ? num : '0'}
-        <Text style={styles.bigUnit}>{r.saved ? unit : 'MB'}</Text>
+        {phone ? num : '0'}
+        <Text style={styles.bigUnit}>{phone ? unit : 'MB'}</Text>
       </Animated.Text>
       <Text style={styles.sub}>
-        {mins} 分鐘整理了 {r.total} 張
+        {mins} 分鐘整理了 {r.total} 張・手機可空出
       </Text>
+      {r.deleted > 0 && <Text style={styles.note}>{spaceNote(r.saved.cloud)}</Text>}
 
       <View style={styles.stats}>
         <Stat n={r.deleted} label="刪除" />
@@ -109,6 +111,7 @@ const styles = StyleSheet.create({
   },
   bigUnit: { fontSize: 38, letterSpacing: 0 },
   sub: { color: C.sub, fontSize: 16, marginTop: 4 },
+  note: { color: C.sub, fontSize: 13, marginTop: 6, textAlign: 'center' },
   stats: { flexDirection: 'row', gap: 10, marginVertical: 32, alignSelf: 'stretch' },
   stat: {
     flex: 1,

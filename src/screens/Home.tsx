@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatCount, splitBytes } from '../format';
+import { formatCount, spaceNote, splitBytes } from '../format';
 import { Icon, type IconName } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import type { Session } from '../session';
@@ -12,17 +12,20 @@ type Props = { s: Session; access: Access; onPickMore: () => void };
 
 export function Home({ s, access, onPickMore }: Props) {
   const insets = useSafeAreaInsets();
-  const [num, unit] = splitBytes(s.savedToday);
+  const phone = s.savedToday.phone;
+  const [num, unit] = splitBytes(phone);
+  const anyToday = phone > 0 || s.savedToday.cloud > 0;
   const progress = s.total ? s.index / s.total : 0;
   const started = s.index > 0;
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: insets.bottom + 30, paddingHorizontal: 22 }}>
-      <Text style={styles.eyebrow}>今天已省下</Text>
-      <Text style={styles.big}>
-        {s.savedToday ? num : '0'}
-        <Text style={styles.bigUnit}> {s.savedToday ? unit : 'MB'}</Text>
+      <Text style={styles.eyebrow}>今天刪掉的照片，手機可空出</Text>
+      <Text style={[styles.big, anyToday && { marginBottom: 4 }]}>
+        {phone ? num : '0'}
+        <Text style={styles.bigUnit}> {phone ? unit : 'MB'}</Text>
       </Text>
+      {anyToday && <Text style={styles.note}>{spaceNote(s.savedToday.cloud)}</Text>}
 
       {access === 'limited' && (
         <Pressable onPress={onPickMore} style={styles.limited} accessibilityRole="button">
@@ -88,6 +91,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: C.brown, fontSize: 15, fontWeight: '700' },
   big: { color: C.ink, fontSize: 64, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], marginBottom: 20 },
   bigUnit: { fontSize: 28, fontWeight: '800' },
+  note: { color: C.sub, fontSize: 13, fontWeight: '600', marginBottom: 20 },
   limited: { backgroundColor: C.white, borderWidth: BORDER, borderColor: C.ink, borderRadius: 16, padding: 12, marginBottom: 16 },
   limitedText: { color: C.ink, fontSize: 14, fontWeight: '600' },
   continue: { borderRadius: 26, padding: 14, marginBottom: 28, alignItems: 'stretch' },

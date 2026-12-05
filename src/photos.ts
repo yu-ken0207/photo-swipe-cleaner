@@ -11,7 +11,8 @@ export type Photo = {
   duration: number;
 };
 
-export type Size = { bytes: number; estimated: boolean };
+/** onPhone：原檔在手機上（刪了能空出手機空間）；false 表示只在 iCloud，大小是估的 */
+export type Size = { bytes: number; onPhone: boolean };
 
 export type Access = 'all' | 'limited' | 'none';
 
@@ -71,7 +72,7 @@ export function estimateSize(p: Photo): Size {
   const bytes = p.isVideo
     ? Math.max(1, p.duration) * 1.5 * 1024 * 1024
     : Math.max(1, p.width * p.height) * 0.25;
-  return { bytes, estimated: true };
+  return { bytes, onPhone: false };
 }
 
 const sizeCache = new Map<string, Size>();
@@ -84,7 +85,7 @@ export async function getSize(p: Photo): Promise<Size> {
     const info = await ML.getAssetInfoAsync(p.id, { shouldDownloadFromNetwork: false });
     if (info.localUri) {
       const bytes = new File(info.localUri).size;
-      if (bytes && bytes > 0) size = { bytes, estimated: false };
+      size = { bytes: bytes && bytes > 0 ? bytes : size.bytes, onPhone: true };
     }
   } catch {
     // 讀不到就用估計值

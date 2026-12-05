@@ -1,8 +1,8 @@
 import { File, Paths } from 'expo-file-system';
-import type { Progress } from './logic';
+import { noSpace, type Progress, type Space } from './logic';
 
-/** 存在手機上的進度：滑到哪裡、今天省下多少 */
-export type Saved = { progress: Progress | null; day: string; savedToday: number };
+/** 存在手機上的進度：滑到哪裡、今天刪掉的照片能空出多少 */
+export type Saved = { progress: Progress | null; day: string; savedToday: Space };
 
 const file = () => new File(Paths.document, 'progress.json');
 
@@ -10,9 +10,9 @@ export function today(now = new Date()): string {
   return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
-/** 讀檔內容轉成進度；換日了就把「今天省下」歸零 */
+/** 讀檔內容轉成進度；換日了就把「今天」歸零 */
 export function parseSaved(text: string | null, day: string): Saved {
-  const empty: Saved = { progress: null, day, savedToday: 0 };
+  const empty: Saved = { progress: null, day, savedToday: noSpace };
   if (!text) return empty;
   try {
     const v = JSON.parse(text);
@@ -20,7 +20,9 @@ export function parseSaved(text: string | null, day: string): Saved {
       v.progress && typeof v.progress.afterTime === 'number' && Array.isArray(v.progress.seenAtTime)
         ? { afterTime: v.progress.afterTime, seenAtTime: v.progress.seenAtTime.filter((x: unknown) => typeof x === 'string') }
         : null;
-    const savedToday = v.day === day && typeof v.savedToday === 'number' ? v.savedToday : 0;
+    const t = v.savedToday;
+    const savedToday =
+      v.day === day && t && typeof t.phone === 'number' && typeof t.cloud === 'number' ? { phone: t.phone, cloud: t.cloud } : noSpace;
     return { progress, day, savedToday };
   } catch {
     return empty;

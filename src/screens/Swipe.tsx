@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatBytes, formatCount } from '../format';
+import { formatCount } from '../format';
 import { Deck, type DeckHandle } from '../components/Deck';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
@@ -46,7 +46,7 @@ export function Swipe({ s }: { s: Session }) {
           style={[styles.pill, s.pending.length === 0 && { opacity: 0.5 }]}
         >
           <Icon name="trash" size={16} color="#fff" stroke={2.4} />
-          <Text style={styles.pillText}>{s.pending.length ? formatBytes(s.pendingBytes) : '0'}</Text>
+          <Text style={styles.pillText}>{s.pending.length} 張</Text>
         </Pressable>
       </View>
 

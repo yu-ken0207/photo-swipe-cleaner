@@ -1,5 +1,7 @@
 import {
   ROUND,
+  addSpace,
+  spaceOf,
   dropSeen,
   emptyDeck,
   pendingOf,
@@ -153,5 +155,16 @@ describe('記住滑到哪裡', () => {
   test('沒有進度時全部保留', () => {
     const photos = [photo(1), photo(2)];
     expect(dropSeen(photos, null)).toBe(photos);
+  });
+});
+
+describe('能空出多少空間', () => {
+  test('手機上的原檔和只在 iCloud 的分開算，沒讀到大小的不算', () => {
+    const sizes = { a: { bytes: 100, onPhone: true }, b: { bytes: 40, onPhone: false }, c: { bytes: 5, onPhone: true } };
+    expect(spaceOf([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'x' }], sizes)).toEqual({ phone: 105, cloud: 40 });
+  });
+
+  test('相加', () => {
+    expect(addSpace({ phone: 1, cloud: 2 }, { phone: 10, cloud: 20 })).toEqual({ phone: 11, cloud: 22 });
   });
 });

@@ -2,7 +2,7 @@
  * 滑動整理的純邏輯（不碰相簿、不碰畫面），方便單元測試。
  * 照片依拍攝時間由舊到新排；index 指向最上面那張。
  */
-import type { Photo } from './photos';
+import type { Photo, Size } from './photos';
 
 export type Dir = -1 | 1; // -1 往左＝刪除，1 往右＝留下
 export type Decision = { id: string; dir: Dir };
@@ -106,4 +106,24 @@ export function dropSeen(photos: Photo[], p: Progress | null): Photo[] {
   if (!p) return photos;
   const seen = new Set(p.seenAtTime);
   return photos.filter((x) => !(x.creationTime === p.afterTime && seen.has(x.id)) && x.creationTime >= p.afterTime);
+}
+
+/**
+ * 刪掉照片能空出多少：手機上的原檔和只在 iCloud 的分開算。
+ * 刪掉的照片會先進「最近刪除」放 30 天，清空後才會真的空出來。
+ */
+export type Space = { phone: number; cloud: number };
+
+export const noSpace: Space = { phone: 0, cloud: 0 };
+
+export function spaceOf(list: { id: string }[], sizes: Record<string, Size>): Space {
+  return list.reduce<Space>((s, p) => {
+    const z = sizes[p.id];
+    if (!z) return s;
+    return z.onPhone ? { ...s, phone: s.phone + z.bytes } : { ...s, cloud: s.cloud + z.bytes };
+  }, noSpace);
+}
+
+export function addSpace(a: Space, b: Space): Space {
+  return { phone: a.phone + b.phone, cloud: a.cloud + b.cloud };
 }

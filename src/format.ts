@@ -27,3 +27,9 @@ export function formatDuration(sec: number): string {
 export function formatCount(n: number): string {
   return n.toLocaleString('en-US');
 }
+
+/** 大數字底下的說明：只在 iCloud 的另外寫，並提醒要清空「最近刪除」 */
+export function spaceNote(cloud: number): string {
+  const c = cloud > 0 ? `另外 iCloud 約 ${formatBytes(cloud)}。` : '';
+  return `${c}清空「最近刪除」後才會真的空出來`;
+}

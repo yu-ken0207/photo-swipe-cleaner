@@ -13,6 +13,8 @@ export function Pending({ s }: { s: Session }) {
   const { width } = useWindowDimensions();
   const cell = (width - 44 - 12) / 3;
   const n = s.toDelete.length;
+  const space = s.toDeleteSpace;
+  const gain = space.phone > 0 ? `手機空出 ${formatBytes(space.phone)}` : space.cloud > 0 ? `iCloud 約 ${formatBytes(space.cloud)}` : '';
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
@@ -54,7 +56,7 @@ export function Pending({ s }: { s: Session }) {
               ) : (
                 size && (
                   <View style={styles.sz}>
-                    <Text style={styles.szText}>{formatBytes(size.bytes)}</Text>
+                    <Text style={styles.szText}>{size.onPhone ? '' : 'iCloud '}{formatBytes(size.bytes)}</Text>
                   </View>
                 )
               )}
@@ -64,7 +66,7 @@ export function Pending({ s }: { s: Session }) {
       />
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 18 }]}>
-        <Text style={styles.note}>刪掉的照片會在「最近刪除」保留 30 天</Text>
+        <Text style={styles.note}>刪掉的照片會在「最近刪除」保留 30 天，清空後才會真的空出來</Text>
         <Chunky
           label={n ? `刪除 ${n} 張` : '都救回了，繼續'}
           onPress={s.confirmDelete}
@@ -78,7 +80,7 @@ export function Pending({ s }: { s: Session }) {
           ) : (
             <View style={styles.ctaRow}>
               {n > 0 && <Icon name="trash" size={22} color="#fff" />}
-              <Text style={styles.ctaText}>{n ? `刪除 ${n} 張・省下 ${formatBytes(s.toDeleteBytes)}` : '都救回了，繼續'}</Text>
+              <Text style={styles.ctaText}>{n ? `刪除 ${n} 張${gain ? `・${gain}` : ''}` : '都救回了，繼續'}</Text>
             </View>
           )}
         </Chunky>

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { countAll, deletePhotos, getSize, loadPage, type Size } from './photos';
 import {
   ROUND,
+  addSpace,
+  noSpace,
+  spaceOf,
   dropSeen,
   emptyDeck,
   pendingOf,
@@ -16,6 +19,7 @@ import {
   type Deck,
   type Dir,
   type Progress,
+  type Space,
 } from './logic';
 import { loadSaved, today, writeSaved } from './progress';
 
@@ -23,7 +27,7 @@ export { ROUND };
 
 export type Phase = 'home' | 'swipe' | 'pending' | 'done';
 
-export type RoundResult = { saved: number; deleted: number; kept: number; rescued: number; seconds: number; total: number };
+export type RoundResult = { saved: Space; deleted: number; kept: number; rescued: number; seconds: number; total: number };
 
 export function useSession() {
   const [phase, setPhase] = useState<Phase>('home');
@@ -32,7 +36,7 @@ export function useSession() {
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [sizes, setSizes] = useState<Record<string, Size>>({});
-  const [savedToday, setSavedToday] = useState(0);
+  const [savedToday, setSavedToday] = useState<Space>(noSpace);
   const [lastRound, setLastRound] = useState<RoundResult | null>(null);
   const [enterFrom, setEnterFrom] = useState<{ id: string; dir: Dir } | undefined>();
   const [deleting, setDeleting] = useState(false);
@@ -94,14 +98,13 @@ export function useSession() {
 
   const pending = pendingOf(deck);
   const toDelete = toDeleteOf(deck);
-  const bytesOf = (list: { id: string }[]) => list.reduce((s, p) => s + (sizes[p.id]?.bytes ?? 0), 0);
   const finished = loaded && deck.index >= deck.photos.length && !hasNext.current;
 
   /** 一輪結束：記住進度、算結果、到結算畫面 */
   const finishRound = useCallback(
-    (d: Deck, saved: number, deleted: number) => {
+    (d: Deck, saved: Space, deleted: number) => {
       const stats = roundStats(d, deleted);
-      const today0 = savedToday + saved;
+      const today0 = addSpace(savedToday, saved);
       progress.current = progressAfter(d, progress.current);
       writeSaved({ progress: progress.current, day: today(), savedToday: today0 });
       setSavedToday(today0);
@@ -129,7 +132,7 @@ export function useSession() {
       setEnterFrom(undefined);
       if (r.roundOver) {
         if (pendingOf(r.deck).length > 0) setPhase('pending');
-        else finishRound(r.deck, 0, 0);
+        else finishRound(r.deck, noSpace, 0);
       }
     },
     [deck, finishRound],
@@ -146,14 +149,14 @@ export function useSession() {
 
   const confirmDelete = useCallback(async () => {
     if (toDelete.length === 0) {
-      finishRound(deck, 0, 0);
+      finishRound(deck, noSpace, 0);
       return;
     }
     setDeleting(true);
     const ok = await deletePhotos(toDelete.map((p) => p.id));
     setDeleting(false);
     if (!ok) return; // 在系統確認按了取消，留在這頁
-    const saved = bytesOf(toDelete);
+    const saved = spaceOf(toDelete, sizes);
     const stats = roundStats(deck, toDelete.length);
     const after = removePhotos(deck, new Set(toDelete.map((p) => p.id)));
     setTotal((t) => t - toDelete.length);
@@ -174,8 +177,7 @@ export function useSession() {
     sizes,
     pending,
     toDelete,
-    pendingBytes: bytesOf(toDelete),
-    toDeleteBytes: bytesOf(toDelete),
+    toDeleteSpace: spaceOf(toDelete, sizes),
     rescued: deck.rescued,
     roundDone: deck.history.length,
     canUndo: deck.history.length > 0,
