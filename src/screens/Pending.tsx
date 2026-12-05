@@ -1,0 +1,105 @@
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BORDER, C } from '../theme';
+import { formatBytes } from '../format';
+import { Icon } from '../components/Icon';
+import { Chunky } from '../components/Chunky';
+import type { Session } from '../session';
+
+export function Pending({ s }: { s: Session }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const cell = (width - 44 - 12) / 3;
+  const n = s.toDelete.length;
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      <View style={styles.top}>
+        <Pressable onPress={() => s.setPhase('swipe')} accessibilityRole="button" accessibilityLabel="回去繼續滑" hitSlop={12}>
+          <Icon name="back" size={28} color={C.ink} stroke={2.6} />
+        </Pressable>
+        <View>
+          <Text style={styles.title}>待刪除</Text>
+          <Text style={styles.sub}>{s.pending.length} 張，點一下可以救回</Text>
+        </View>
+      </View>
+
+      <FlatList
+        data={s.pending}
+        keyExtractor={(p) => p.id}
+        numColumns={3}
+        columnWrapperStyle={{ gap: 6 }}
+        contentContainerStyle={{ gap: 6, paddingHorizontal: 22, paddingBottom: 170 }}
+        renderItem={({ item }) => {
+          const saved = s.rescued.has(item.id);
+          const size = s.sizes[item.id];
+          return (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                s.toggleRescue(item.id);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={saved ? '已救回，點一下改回刪除' : '點一下救回'}
+              style={[styles.cell, { width: cell, height: cell * 1.33 }]}
+            >
+              <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={item.id} />
+              {saved ? (
+                <View style={styles.rescued}>
+                  <Icon name="restore" size={26} color="#fff" />
+                  <Text style={styles.rescuedText}>已救回</Text>
+                </View>
+              ) : (
+                size && (
+                  <View style={styles.sz}>
+                    <Text style={styles.szText}>{formatBytes(size.bytes)}</Text>
+                  </View>
+                )
+              )}
+            </Pressable>
+          );
+        }}
+      />
+
+      <View style={[styles.foot, { paddingBottom: insets.bottom + 18 }]}>
+        <Text style={styles.note}>刪掉的照片會在「最近刪除」保留 30 天</Text>
+        <Chunky
+          label={n ? `刪除 ${n} 張` : '都救回了，繼續'}
+          onPress={s.confirmDelete}
+          color={n ? C.coral : C.mint}
+          shadow={5}
+          style={styles.cta}
+          disabled={s.deleting}
+        >
+          {s.deleting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <View style={styles.ctaRow}>
+              {n > 0 && <Icon name="trash" size={22} color="#fff" />}
+              <Text style={styles.ctaText}>{n ? `刪除 ${n} 張・省下 ${formatBytes(s.toDeleteBytes)}` : '都救回了，繼續'}</Text>
+            </View>
+          )}
+        </Chunky>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, marginTop: 10, marginBottom: 18 },
+  title: { color: C.ink, fontSize: 30, fontWeight: '900' },
+  sub: { color: C.sub, fontSize: 14, marginTop: 2 },
+  cell: { borderRadius: 14, borderWidth: BORDER, borderColor: C.ink, overflow: 'hidden', backgroundColor: C.line },
+  sz: { position: 'absolute', right: 6, bottom: 6, backgroundColor: C.ink, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 },
+  szText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  rescued: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,33,24,0.62)', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  rescuedText: { color: '#fff', fontSize: 13, fontWeight: '900' },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 14, backgroundColor: C.bg },
+  note: { color: C.sub, fontSize: 12.5, textAlign: 'center', marginBottom: 12 },
+  cta: { height: 62, borderRadius: 20 },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ctaText: { color: '#fff', fontSize: 18, fontWeight: '900' },
+});

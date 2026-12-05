@@ -1,0 +1,95 @@
+import * as ML from 'expo-media-library/legacy';
+import { File } from 'expo-file-system';
+
+export type Photo = {
+  id: string;
+  uri: string;
+  isVideo: boolean;
+  width: number;
+  height: number;
+  creationTime: number;
+  duration: number;
+};
+
+export type Size = { bytes: number; estimated: boolean };
+
+export type Access = 'all' | 'limited' | 'none';
+
+function toAccess(r: ML.PermissionResponse): Access {
+  if (r.status !== 'granted') return 'none';
+  return r.accessPrivileges === 'limited' ? 'limited' : 'all';
+}
+
+export async function checkAccess(): Promise<Access> {
+  return toAccess(await ML.getPermissionsAsync());
+}
+
+export async function requestAccess(): Promise<Access> {
+  return toAccess(await ML.requestPermissionsAsync());
+}
+
+export async function pickMorePhotos(): Promise<void> {
+  await ML.presentPermissionsPickerAsync();
+}
+
+export type Page = { items: Photo[]; cursor?: string; hasNext: boolean; total: number };
+
+/** 舊的照片先滑：依拍攝時間由舊到新 */
+export async function loadPage(after?: string, first = 60): Promise<Page> {
+  const r = await ML.getAssetsAsync({
+    first,
+    after,
+    mediaType: [ML.MediaType.photo, ML.MediaType.video],
+    sortBy: [[ML.SortBy.creationTime, true]],
+  });
+  return {
+    items: r.assets.map((a) => ({
+      id: a.id,
+      uri: a.uri,
+      isVideo: a.mediaType === ML.MediaType.video,
+      width: a.width,
+      height: a.height,
+      creationTime: a.creationTime,
+      duration: a.duration,
+    })),
+    cursor: r.endCursor,
+    hasNext: r.hasNextPage,
+    total: r.totalCount,
+  };
+}
+
+/** 讀不到真實大小時（例如只在 iCloud）用畫素或長度估 */
+export function estimateSize(p: Photo): Size {
+  const bytes = p.isVideo
+    ? Math.max(1, p.duration) * 1.5 * 1024 * 1024
+    : Math.max(1, p.width * p.height) * 0.25;
+  return { bytes, estimated: true };
+}
+
+const sizeCache = new Map<string, Size>();
+
+export async function getSize(p: Photo): Promise<Size> {
+  const hit = sizeCache.get(p.id);
+  if (hit) return hit;
+  let size = estimateSize(p);
+  try {
+    const info = await ML.getAssetInfoAsync(p.id, { shouldDownloadFromNetwork: false });
+    if (info.localUri) {
+      const bytes = new File(info.localUri).size;
+      if (bytes && bytes > 0) size = { bytes, estimated: false };
+    }
+  } catch {
+    // 讀不到就用估計值
+  }
+  sizeCache.set(p.id, size);
+  return size;
+}
+
+/** 一次刪多張，iOS 只跳一次系統確認；按取消會回 false */
+export async function deletePhotos(ids: string[]): Promise<boolean> {
+  try {
+    return await ML.deleteAssetsAsync(ids);
+  } catch {
+    return false;
+  }
+}

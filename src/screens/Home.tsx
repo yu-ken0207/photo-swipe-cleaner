@@ -1,0 +1,120 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BORDER, C, hardShadow } from '../theme';
+import { formatCount, splitBytes } from '../format';
+import { Icon, type IconName } from '../components/Icon';
+import { Chunky } from '../components/Chunky';
+import type { Session } from '../session';
+import type { Access } from '../photos';
+
+type Props = { s: Session; access: Access; onPickMore: () => void };
+
+export function Home({ s, access, onPickMore }: Props) {
+  const insets = useSafeAreaInsets();
+  const [num, unit] = splitBytes(s.savedToday);
+  const progress = s.total ? s.index / s.total : 0;
+  const started = s.index > 0;
+
+  return (
+    <ScrollView style={styles.root} contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: insets.bottom + 30, paddingHorizontal: 22 }}>
+      <Text style={styles.eyebrow}>今天已省下</Text>
+      <Text style={styles.big}>
+        {s.savedToday ? num : '0'}
+        <Text style={styles.bigUnit}> {s.savedToday ? unit : 'MB'}</Text>
+      </Text>
+
+      {access === 'limited' && (
+        <Pressable onPress={onPickMore} style={styles.limited} accessibilityRole="button">
+          <Text style={styles.limitedText}>你只開放了部分照片。點這裡加入更多照片。</Text>
+        </Pressable>
+      )}
+
+      {s.finished ? (
+        <View style={[styles.continue, { backgroundColor: C.lime }]}>
+          <Text style={styles.cTitle}>全部滑完了</Text>
+          <Text style={styles.cMeta}>新拍的照片之後會出現在這裡</Text>
+        </View>
+      ) : (
+        <Chunky label={started ? '繼續整理' : '開始整理'} onPress={s.startRound} color={C.yellow} shadow={5} style={styles.continue}>
+          <View style={styles.cRow}>
+            {s.current ? (
+              <Image source={{ uri: s.current.uri }} style={styles.cImg} contentFit="cover" />
+            ) : (
+              <View style={[styles.cImg, { backgroundColor: C.line }]} />
+            )}
+            <View style={styles.cBody}>
+              <Text style={styles.cLab}>{started ? '繼續整理' : '開始整理'}</Text>
+              <Text style={styles.cTitle}>全部照片</Text>
+              <View style={styles.bar}>
+                <View style={[styles.barFill, { width: `${Math.max(2, progress * 100)}%` }]} />
+              </View>
+              <Text style={styles.cMeta}>
+                {s.loaded ? `${formatCount(s.index)} / ${formatCount(s.total)}・從最舊的開始` : '讀取相簿中…'}
+              </Text>
+            </View>
+            <View style={styles.cGo}>
+              <Icon name="chev" size={20} color={C.yellow} stroke={3} />
+            </View>
+          </View>
+        </Chunky>
+      )}
+
+      <Text style={styles.sec}>分組</Text>
+      <Group icon="all" tint={C.lilac} title="全部照片" sub={`${formatCount(s.total)} 張`} active />
+      <Group icon="shot" tint={C.peach} title="截圖" sub="下一版" />
+      <Group icon="video" tint={C.sky} title="大影片" sub="下一版" />
+      <Group icon="cal" tint={C.lime} title="這個月" sub="下一版" />
+    </ScrollView>
+  );
+}
+
+function Group({ icon, tint, title, sub, active }: { icon: IconName; tint: string; title: string; sub: string; active?: boolean }) {
+  return (
+    <View style={[styles.grp, !active && styles.grpOff]}>
+      <View style={[styles.gi, { backgroundColor: tint }]}>
+        <Icon name={icon} size={22} color={C.ink} stroke={2} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.gt}>{title}</Text>
+        <Text style={styles.gs}>{sub}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  eyebrow: { color: C.brown, fontSize: 15, fontWeight: '700' },
+  big: { color: C.ink, fontSize: 64, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], marginBottom: 20 },
+  bigUnit: { fontSize: 28, fontWeight: '800' },
+  limited: { backgroundColor: C.white, borderWidth: BORDER, borderColor: C.ink, borderRadius: 16, padding: 12, marginBottom: 16 },
+  limitedText: { color: C.ink, fontSize: 14, fontWeight: '600' },
+  continue: { borderRadius: 26, padding: 14, marginBottom: 28, alignItems: 'stretch' },
+  cRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  cImg: { width: 82, height: 108, borderRadius: 16, borderWidth: BORDER, borderColor: C.ink, transform: [{ rotate: '-4deg' }] },
+  cBody: { flex: 1, minWidth: 0 },
+  cLab: { color: C.brown, fontSize: 13, fontWeight: '800' },
+  cTitle: { color: C.ink, fontSize: 26, fontWeight: '900', marginTop: 2, marginBottom: 10 },
+  bar: { height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, overflow: 'hidden' },
+  barFill: { height: '100%', backgroundColor: C.mint },
+  cMeta: { color: C.sub, fontSize: 13, marginTop: 8, fontWeight: '600' },
+  cGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  sec: { color: C.brown, fontSize: 14, fontWeight: '800', marginBottom: 10, marginLeft: 4 },
+  grp: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    backgroundColor: C.white,
+    borderWidth: BORDER,
+    borderColor: C.ink,
+    borderRadius: 20,
+    marginBottom: 12,
+    ...hardShadow(3),
+  },
+  grpOff: { opacity: 0.45 },
+  gi: { width: 42, height: 42, borderRadius: 12, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  gt: { color: C.ink, fontSize: 17, fontWeight: '800' },
+  gs: { color: C.sub, fontSize: 13, marginTop: 1 },
+});
