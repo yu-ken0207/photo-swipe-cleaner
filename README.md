@@ -22,7 +22,8 @@ Some details:
 - **Favorites are safe by default.** Swipe one left by mistake and it is kept unless you tap it again.
 - **The space shown is honest.** Photos on the phone and photos only in iCloud are counted separately, and the app reminds you that the space comes back only after you empty Recently Deleted.
 - **English and Traditional Chinese**, following the language of the phone.
-- **Free to try, pay once to keep going.** 90 free photos on the first day, then 30 a day. A one-time purchase removes the limit: no subscription, no ads. The purchase goes through Apple's StoreKit only, with no server of ours or anyone else's.
+- **Groups.** Besides all photos, swipe through just your screenshots (oldest first), your videos (longest first) or this month (newest first). A photo swiped in one group does not come up again in another.
+- **Free to try, pay once to keep going.** 90 free photos on the first day, then 30 a day. A one-time purchase removes the limit and opens the groups: no subscription, no ads. The purchase goes through Apple's StoreKit only, with no server of ours or anyone else's.
 
 ## Privacy
 
@@ -76,10 +77,6 @@ npm run store-shots -- --photos DIR   # App Store screenshots (1320 x 2868) with
 | `src/iap.ts`, `src/purchase.ts` | The one-time purchase through StoreKit; in the browser preview, buying unlocks right away with no charge |
 | `src/screens/`, `src/components/` | The interface |
 | `tools/preview/` | The browser preview and the fake photo library |
-
-## Not built yet
-
-- Groups for screenshots, large videos and this month
 
 ## License
 
