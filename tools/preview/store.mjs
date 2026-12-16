@@ -25,8 +25,8 @@ if (!photoDir) throw new Error('Give the pictures with --photos DIR');
 const W = 440;
 const H = 956;
 const RUNS = [
-  { lang: 'en', locale: 'en-US', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, home: 'Back to home', privacy: 'Privacy', close: 'Close', out: "Today's free photos are done", testNote: 'Test build: this unlocks right away. No charge.' },
-  { lang: 'zh', locale: 'zh-TW', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, home: '回首頁', privacy: '隱私', close: '關閉', out: '今天的免費張數用完了', testNote: /^測試版/ },
+  { lang: 'en', locale: 'en-US', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, home: 'Back to home', privacy: 'Privacy', close: 'Close', out: "Today's free photos are done", testNote: 'Test build: this unlocks right away. No charge.', buy: /^Unlock/ },
+  { lang: 'zh', locale: 'zh-TW', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, home: '回首頁', privacy: '隱私', close: '關閉', out: '今天的免費張數用完了', testNote: /^測試版/, buy: /^一次買斷/ },
 ];
 
 if (!args.includes('--skip-build') || !existsSync(SITE)) {
@@ -94,7 +94,6 @@ for (const run of RUNS) {
   await shot('3-done');
   await button(run.home).click();
   await page.waitForTimeout(800);
-  await shot('4-home');
   await button(run.privacy).click();
   await page.waitForTimeout(500);
   await shot('5-privacy');
@@ -114,6 +113,12 @@ for (const run of RUNS) {
   // The preview has no store, so it shows a test-build note that the real app does not
   await page.getByText(run.testNote).evaluate((el) => (el.style.visibility = 'hidden'));
   await shot('6-unlock');
+  // 4 home after buying: the groups open, with how many photos each has
+  await button(run.buy).click();
+  await page.waitForTimeout(500);
+  await button(run.close).click();
+  await page.waitForTimeout(1000);
+  await shot('4-home');
   await context.close();
 }
 await browser.close();
