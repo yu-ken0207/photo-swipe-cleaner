@@ -6,7 +6,7 @@ import {
   dropSeen,
   emptyDeck,
   pendingOf,
-  progressAfter,
+  seenAfter,
   removePhotos,
   roundStats,
   startRound,
@@ -130,36 +130,30 @@ describe('after deleting', () => {
 });
 
 describe('remembering the place', () => {
-  test('remembers when the last swiped photo was taken', () => {
-    const d = play(deckOf(5), 'RRR');
-    expect(progressAfter(d, null)).toEqual({ afterTime: 3000, seenAtTime: ['p3'] });
+  test('remembers every photo swiped in the round', () => {
+    const d = play(deckOf(5), 'RLR');
+    expect(seenAfter(d, []).sort()).toEqual(['p1', 'p2', 'p3']);
   });
 
-  test('keeps the earlier progress when nothing was swiped', () => {
-    const prev = { afterTime: 5, seenAtTime: ['x'] };
-    expect(progressAfter(deckOf(3), prev)).toBe(prev);
+  test('adds to what was swiped before, with no repeats', () => {
+    const d = play(deckOf(3), 'RR');
+    expect(seenAfter(d, ['p1', 'x']).sort()).toEqual(['p1', 'p2', 'x']);
   });
 
-  test('photos from the same millisecond: only the ones not swiped come back', () => {
-    const photos = [photo(1, 1000), photo(2, 2000), photo(3, 2000), photo(4, 2000), photo(5, 3000)];
-    const d = play({ ...emptyDeck, photos }, 'RR'); // p1 and p2 swiped
-    const p = progressAfter(d, null)!;
-    expect(p).toEqual({ afterTime: 2000, seenAtTime: ['p2'] });
-    // On reopening, the library returns photos from afterTime - 1, including that same moment
-    expect(dropSeen(photos.slice(1), p).map((x) => x.id)).toEqual(['p3', 'p4', 'p5']);
+  test('deleted photos are not kept in the list', () => {
+    const d = play(deckOf(3), 'LRL');
+    expect(seenAfter(d, [], new Set(['p1', 'p3']))).toEqual(['p2']);
   });
 
-  test('swiped photos add up when one moment spans two rounds', () => {
-    const photos = [photo(1, 2000), photo(2, 2000), photo(3, 2000)];
-    let d = play({ ...emptyDeck, photos }, 'R');
-    const p1 = progressAfter(d, null);
-    d = play(startRound(d), 'R');
-    expect(progressAfter(d, p1)!.seenAtTime.sort()).toEqual(['p1', 'p2']);
+  test('a photo added later is shown even when it is older than everything swiped', () => {
+    // p5 (newest) was swiped while only some photos were shared; p1 to p4 came in later
+    const seen = new Set(['p5']);
+    expect(dropSeen(deckOf(6).photos, seen).map((x) => x.id)).toEqual(['p1', 'p2', 'p3', 'p4', 'p6']);
   });
 
-  test('keeps everything when there is no progress', () => {
+  test('keeps everything when nothing was swiped', () => {
     const photos = [photo(1), photo(2)];
-    expect(dropSeen(photos, null)).toBe(photos);
+    expect(dropSeen(photos, new Set())).toBe(photos);
   });
 });
 

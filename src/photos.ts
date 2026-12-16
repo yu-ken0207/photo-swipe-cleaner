@@ -41,13 +41,20 @@ export async function pickMorePhotos(): Promise<void> {
 
 export type Page = { items: Photo[]; cursor?: string; hasNext: boolean; total: number };
 
+/**
+ * Calls back when the library changes: photos added to or removed from a limited selection, access switched to
+ * all photos, or photos deleted. Returns a function that stops listening.
+ */
+export function onLibraryChange(fn: () => void): () => void {
+  const sub = ML.addListener(fn);
+  return () => sub.remove();
+}
+
 /** Oldest photos first */
-export async function loadPage(after?: string, createdAfter?: number, first = 60): Promise<Page> {
+export async function loadPage(after?: string, first = 60): Promise<Page> {
   const r = await ML.getAssetsAsync({
     first,
     after,
-    // Go back 1 ms to include photos taken at the same moment; dropSeen removes the ones already swiped
-    createdAfter: createdAfter === undefined ? undefined : createdAfter - 1,
     mediaType: [ML.MediaType.photo, ML.MediaType.video],
     sortBy: [[ML.SortBy.creationTime, true]],
   });

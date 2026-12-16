@@ -97,25 +97,20 @@ export function roundStats(d: Deck, deleted: number, fav: IsFavorite): RoundStat
 }
 
 /**
- * Where to continue next time: the time the last swiped photo was taken, plus the photos from that same
- * moment already swiped, so photos taken in the same millisecond do not come up twice.
+ * Photos already swiped (kept ones; deleted ones leave the library). Stored by ID, not by date, so a photo that
+ * shows up later is never skipped: one added to a limited selection, or the rest of the library after switching
+ * from some photos to all photos, even when it is older than the photos already swiped.
  */
-export type Progress = { afterTime: number; seenAtTime: string[] };
-
-export function progressAfter(d: Deck, prev: Progress | null): Progress | null {
-  const done = d.photos.slice(0, d.index);
-  if (done.length === 0) return prev;
-  const afterTime = done[done.length - 1].creationTime;
-  const seen = done.filter((p) => p.creationTime === afterTime).map((p) => p.id);
-  const carry = prev && prev.afterTime === afterTime ? prev.seenAtTime : [];
-  return { afterTime, seenAtTime: [...new Set([...carry, ...seen])] };
+export function seenAfter(d: Deck, prev: readonly string[], deleted: ReadonlySet<string> = new Set()): string[] {
+  const ids = new Set(prev);
+  for (const h of d.history) ids.add(h.id);
+  for (const id of deleted) ids.delete(id);
+  return [...ids];
 }
 
-/** When continuing, drop the photos from that moment that were already swiped */
-export function dropSeen(photos: Photo[], p: Progress | null): Photo[] {
-  if (!p) return photos;
-  const seen = new Set(p.seenAtTime);
-  return photos.filter((x) => !(x.creationTime === p.afterTime && seen.has(x.id)) && x.creationTime >= p.afterTime);
+/** Leave out the photos already swiped */
+export function dropSeen(photos: Photo[], seen: ReadonlySet<string>): Photo[] {
+  return seen.size ? photos.filter((x) => !seen.has(x.id)) : photos;
 }
 
 /**

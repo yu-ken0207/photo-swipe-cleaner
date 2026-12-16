@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -28,10 +28,15 @@ function Main() {
   const [access, setAccess] = useState<Access | null>(null);
   const s = useSession();
 
+  const last = useRef<Access | null>(null);
   const refresh = useCallback(async () => {
     const a = await checkAccess();
+    // Switched between some photos and all photos in Settings: read the library again (not mid-round)
+    if (last.current && last.current !== a && a !== 'none') s.libraryChanged();
+    last.current = a;
     setAccess(a);
     return a;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -54,6 +59,7 @@ function Main() {
         mode="intro"
         onAllow={async () => {
           const a = await requestAccess();
+          last.current = a;
           setAccess(a);
           if (a !== 'none') s.reload();
           else Linking.openSettings();
@@ -62,10 +68,8 @@ function Main() {
     );
   }
 
-  const pickMore = async () => {
-    await pickMorePhotos();
-    s.reload();
-  };
+  // The picker returns before the person is done choosing; the library change that follows reloads the photos
+  const pickMore = () => pickMorePhotos();
 
   switch (s.phase) {
     case 'swipe':

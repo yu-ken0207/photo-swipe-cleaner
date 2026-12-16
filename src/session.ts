@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { countAll, deletePhotos, getMeta, loadPage, type Meta } from './photos';
+import { countAll, deletePhotos, getMeta, loadPage, onLibraryChange, type Meta } from './photos';
 import {
   ROUND,
   addSpace,
@@ -8,20 +8,19 @@ import {
   dropSeen,
   emptyDeck,
   pendingOf,
-  progressAfter,
   removePhotos,
   roundStats,
   startRound as resetRound,
   swipe as swipeDeck,
   toDeleteOf,
   flip as flipDeck,
+  seenAfter,
   freeRoundsLeft,
   isKept as keptIn,
   undo as undoDeck,
   type Deck,
   type Dir,
   type IsFavorite,
-  type Progress,
   type Space,
 } from './logic';
 import { loadSaved, today, writeSaved, type Saved } from './progress';
@@ -37,7 +36,7 @@ export type RoundResult = { saved: Space; deleted: number; kept: number; rescued
 export function useSession() {
   const [phase, setPhase] = useState<Phase>('home');
   const [deck, setDeck] = useState<Deck>(emptyDeck);
-  const [base, setBase] = useState(0); // photos swiped in earlier sessions; the list starts after them
+  const [base, setBase] = useState(0); // photos swiped in earlier sessions; they are left out of the list
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [metas, setMetas] = useState<Record<string, Meta>>({});
@@ -54,7 +53,8 @@ export function useSession() {
   const cursor = useRef<string | undefined>(undefined);
   const hasNext = useRef(true);
   const loading = useRef(false);
-  const progress = useRef<Progress | null>(null);
+  const seen = useRef<string[]>([]);
+  const seenSet = useRef<ReadonlySet<string>>(new Set());
   const roundStartedAt = useRef(Date.now());
   const saved = useRef<Saved | null>(null);
   const boughtThisLaunch = useRef(false);
@@ -79,10 +79,14 @@ export function useSession() {
     if (loading.current || !hasNext.current) return;
     loading.current = true;
     try {
-      const page = await loadPage(cursor.current, progress.current?.afterTime);
-      cursor.current = page.cursor;
-      hasNext.current = page.hasNext;
-      const items = dropSeen(page.items, progress.current);
+      // Skip over pages that were all swiped before, so a long run of seen photos does not end the list
+      let items: typeof deck.photos = [];
+      do {
+        const page = await loadPage(cursor.current, seenSet.current.size ? 200 : 60);
+        cursor.current = page.cursor;
+        hasNext.current = page.hasNext;
+        items = dropSeen(page.items, seenSet.current);
+      } while (items.length === 0 && hasNext.current);
       setDeck((d) => ({ ...d, photos: [...d.photos, ...items] }));
     } finally {
       loading.current = false;
@@ -90,12 +94,13 @@ export function useSession() {
     }
   }, []);
 
-  /** Read the saved progress and load from where swiping stopped */
+  /** Read the saved progress and load the photos not swiped yet */
   const reload = useCallback(async () => {
     const file = await loadSaved();
     // The store may have answered before the file was read
     saved.current = { ...file, unlocked: file.unlocked || boughtThisLaunch.current };
-    progress.current = file.progress;
+    seen.current = file.seen;
+    seenSet.current = new Set(file.seen);
     setSavedToday(file.savedToday);
     setRounds(file.rounds);
     setRoundsToday(file.roundsToday);
@@ -109,15 +114,21 @@ export function useSession() {
     setLoaded(false);
     const all = await countAll();
     setTotal(all);
-    if (file.progress) {
-      const rest = await loadPage(undefined, file.progress.afterTime, 1);
-      const seenTie = file.progress.seenAtTime.length;
-      setBase(Math.max(0, all - rest.total + seenTie));
-    } else {
-      setBase(0);
-    }
+    // Close enough for the progress bar: a photo removed from a limited selection may still be counted
+    setBase(Math.min(file.seen.length, all));
     await loadMore();
   }, [loadMore]);
+
+  // The library changed (photos added to a limited selection, access switched to all photos, photos deleted):
+  // read it again, but never in the middle of a round, which would throw away what was swiped
+  const [libraryChanged, setLibraryChanged] = useState(false);
+  const inRound = phase === 'swipe' || phase === 'pending';
+  useEffect(() => onLibraryChange(() => setLibraryChanged(true)), []);
+  useEffect(() => {
+    if (inRound || !libraryChanged) return;
+    setLibraryChanged(false);
+    reload();
+  }, [inRound, libraryChanged, reload]);
 
   // Load another page when close to the end of what is loaded
   useEffect(() => {
@@ -144,14 +155,15 @@ export function useSession() {
 
   /** End of a round: save progress, work out the result, show the summary */
   const finishRound = useCallback(
-    (d: Deck, space: Space, deleted: number) => {
+    (d: Deck, space: Space, deleted: number, deletedIds: ReadonlySet<string> = new Set()) => {
       const stats = roundStats(d, deleted, fav);
       const now = today();
       const today0 = addSpace(day === now ? savedToday : noSpace, space);
-      progress.current = progressAfter(d, progress.current);
+      seen.current = seenAfter(d, seen.current, deletedIds);
+      seenSet.current = new Set(seen.current);
       const rounds0 = rounds + 1;
       const roundsToday0 = usedToday + 1;
-      persist({ progress: progress.current, day: now, savedToday: today0, rounds: rounds0, roundsToday: roundsToday0 });
+      persist({ seen: seen.current, day: now, savedToday: today0, rounds: rounds0, roundsToday: roundsToday0 });
       setSavedToday(today0);
       setRounds(rounds0);
       setRoundsToday(roundsToday0);
@@ -217,7 +229,7 @@ export function useSession() {
     const after = removePhotos(deck, new Set(toDelete.map((p) => p.id)));
     setTotal((t) => t - toDelete.length);
     // removePhotos drops deleted photos from history, so the stats use the history from before
-    finishRound({ ...after, history: deck.history, flipped: deck.flipped }, saved, stats.deleted);
+    finishRound({ ...after, history: deck.history, flipped: deck.flipped }, saved, stats.deleted, new Set(toDelete.map((p) => p.id)));
     setDeck(after);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toDelete, deck, finishRound, metas]);
@@ -248,6 +260,7 @@ export function useSession() {
     freeLeft,
     canStart,
     markUnlocked,
+    libraryChanged: () => setLibraryChanged(true),
     reload,
     startRound,
     goPending,

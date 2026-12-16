@@ -10,7 +10,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "PicCrush shows your photos one by one so you can swipe to keep or delete them. Photos never leave your phone.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "PHPhotoLibraryPreventAutomaticLimitedAccessAlert": true
       },
       "bundleIdentifier": "app.yukailab.piccrush"
     },

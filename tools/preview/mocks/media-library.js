@@ -57,15 +57,18 @@ export const getPermissionsAsync = permission;
 export const requestPermissionsAsync = permission;
 export async function presentPermissionsPickerAsync() {}
 
-export async function getAssetsAsync({ first = 20, after, createdAfter }) {
-  let start = after ? Number(after) : 0;
-  if (!after && createdAfter !== undefined) start = Math.max(0, Math.ceil((createdAfter - START) / DAY));
+export function addListener() {
+  return { remove() {} };
+}
+
+export async function getAssetsAsync({ first = 20, after }) {
+  const start = after ? Number(after) : 0;
   const count = Math.max(0, Math.min(first, TOTAL - start));
   return {
     assets: Array.from({ length: count }, (_, k) => asset(start + k)),
     endCursor: String(start + count),
     hasNextPage: start + count < TOTAL,
-    totalCount: TOTAL - (createdAfter === undefined ? 0 : start),
+    totalCount: TOTAL,
   };
 }
 

@@ -8,7 +8,7 @@ const day = () => {
   const d = new Date();
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
-const seeded = () => JSON.stringify({ progress: null, day: day(), savedToday: { phone: 0, cloud: 0 }, rounds: used, roundsToday: used, firstDay: day() });
+const seeded = () => JSON.stringify({ seen: [], day: day(), savedToday: { phone: 0, cloud: 0 }, rounds: used, roundsToday: used, firstDay: day() });
 
 export class File {
   constructor(parent, name) {
