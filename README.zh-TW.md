@@ -62,6 +62,7 @@ App 可以在瀏覽器裡執行，相簿換成畫出來的風景圖，不用手�
 npm run preview     # 在瀏覽器打開 App；網址加 ?access=none 或 ?access=limited 可以看權限畫面，加 ?used=3 可以從今天免費張數已用完開始
 npm run screens     # 用英文和中文各滑一輪、走一次解鎖畫面，檢查有沒有文字超出畫面
 npm run screens -- --readme   # 順便重畫這份 README 最上面的圖
+npm run store-shots -- --photos 資料夾   # 拍 App Store 截圖（1320 x 2868），用資料夾裡的 01.jpg、02.jpg… 取代畫出來的風景
 ```
 
 `npm run screens` 會用 Chrome，或 Playwright 預設的 Chromium。要用別的瀏覽器，加上 `--browser /path/to/chrome`。

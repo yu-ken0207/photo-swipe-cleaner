@@ -62,6 +62,7 @@ The app can run in a browser with a fake photo library of drawn landscapes, so y
 npm run preview     # open the app in a browser; add ?access=none or ?access=limited to see the permission screens, or ?used=3 to start with today's free photos used up
 npm run screens     # play a round in English and Chinese, then the unlock screens, and check that no text runs past the edge of the screen
 npm run screens -- --readme   # also redraw the pictures at the top of this README
+npm run store-shots -- --photos DIR   # App Store screenshots (1320 x 2868) with your own pictures 01.jpg, 02.jpg... in place of the drawn ones
 ```
 
 `npm run screens` uses Chrome, or the Chromium that Playwright expects. To use another browser, add `--browser /path/to/chrome`.
