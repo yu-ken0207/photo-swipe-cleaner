@@ -34,6 +34,12 @@
     ],
     "locales": {
       "zh-Hant": "./locales/zh-Hant.json"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0b885f46-0462-4051-9a6b-bfb471b1c8a4"
+      }
+    },
+    "owner": "kx.kken"
   }
 }
