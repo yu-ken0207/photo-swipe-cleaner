@@ -53,6 +53,18 @@ npm test            # 滑動規則、進度存檔、兩種語言的文字
 npm run typecheck
 ```
 
+### 在瀏覽器預覽
+
+App 可以在瀏覽器裡執行，相簿換成畫出來的風景圖，不用手機就能試每個畫面。不會讀取或刪除電腦裡的任何東西。
+
+```bash
+npm run preview     # 在瀏覽器打開 App；網址加 ?access=none 或 ?access=limited 可以看權限畫面
+npm run screens     # 用英文和中文各滑一輪，檢查有沒有文字超出畫面
+npm run screens -- --readme   # 順便重畫這份 README 最上面的圖
+```
+
+`npm run screens` 會用 Chrome，或 Playwright 預設的 Chromium。要用別的瀏覽器，加上 `--browser /path/to/chrome`。
+
 | 位置 | 內容 |
 |---|---|
 | `src/logic.ts` | 滑動的規則，不碰畫面和相簿，方便測試 |
@@ -60,6 +72,7 @@ npm run typecheck
 | `src/photos.ts` | 讀取和刪除照片 |
 | `src/strings.ts` | App 顯示的所有文字，兩種語言都在這裡 |
 | `src/screens/`、`src/components/` | 介面 |
+| `tools/preview/` | 瀏覽器預覽和假的相簿 |
 
 ## 還沒做
 

@@ -53,6 +53,18 @@ npm test            # swiping rules, saved progress, text in both languages
 npm run typecheck
 ```
 
+### Preview in a browser
+
+The app can run in a browser with a fake photo library of drawn landscapes, so you can try the screens without a phone. Nothing on your computer is read or deleted.
+
+```bash
+npm run preview     # open the app in a browser; add ?access=none or ?access=limited to see the permission screens
+npm run screens     # play a round in English and Chinese, and check that no text runs past the edge of the screen
+npm run screens -- --readme   # also redraw the pictures at the top of this README
+```
+
+`npm run screens` uses Chrome, or the Chromium that Playwright expects. To use another browser, add `--browser /path/to/chrome`.
+
 | Where | What |
 |---|---|
 | `src/logic.ts` | The swiping rules, with no screen or photo library, so they are easy to test |
@@ -60,6 +72,7 @@ npm run typecheck
 | `src/photos.ts` | Reading and deleting photos |
 | `src/strings.ts` | Every word the app shows, in both languages |
 | `src/screens/`, `src/components/` | The interface |
+| `tools/preview/` | The browser preview and the fake photo library |
 
 ## Not built yet
 
