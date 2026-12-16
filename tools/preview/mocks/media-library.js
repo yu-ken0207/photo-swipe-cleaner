@@ -1,8 +1,12 @@
 // A fake photo library for the browser preview: 8,420 drawn landscapes, one a day from March 2021.
 // Every 7th is a 32-second video, every 5th a Live Photo, every 6th a favorite, and every 4th is only in iCloud.
-// Add ?access=none or ?access=limited to the address to see the other permission screens; limited shares only 8 photos.
+// Add ?access=none or ?access=limited to the address to see the other permission screens.
+// Limited shares the 8 newest of the first 20 photos; the picker then adds the 12 older ones and reports a change,
+// like iOS does, so the preview can check that photos older than the ones already swiped still come up.
 const access = new URLSearchParams(globalThis.location?.search ?? '').get('access');
-const TOTAL = access === 'limited' ? 8 : 8420;
+let first = access === 'limited' ? 12 : 0; // index of the first photo shared
+let TOTAL = access === 'limited' ? 20 : 8420;
+const listeners = new Set();
 const START = Date.UTC(2021, 2, 2);
 const DAY = 86400000;
 
@@ -55,20 +59,28 @@ export const MediaType = { photo: 'photo', video: 'video' };
 export const SortBy = { creationTime: 'creationTime' };
 export const getPermissionsAsync = permission;
 export const requestPermissionsAsync = permission;
-export async function presentPermissionsPickerAsync() {}
-
-export function addListener() {
-  return { remove() {} };
+export async function presentPermissionsPickerAsync() {
+  if (access !== 'limited' || first === 0) return;
+  // Like iOS: returns at once, and the change arrives once the person is done choosing
+  setTimeout(() => {
+    first = 0;
+    listeners.forEach((fn) => fn({ hasIncrementalChanges: true }));
+  }, 300);
 }
 
-export async function getAssetsAsync({ first = 20, after }) {
-  const start = after ? Number(after) : 0;
-  const count = Math.max(0, Math.min(first, TOTAL - start));
+export function addListener(fn) {
+  listeners.add(fn);
+  return { remove: () => listeners.delete(fn) };
+}
+
+export async function getAssetsAsync({ first: take = 20, after }) {
+  const start = after ? Number(after) : first;
+  const count = Math.max(0, Math.min(take, TOTAL - start));
   return {
     assets: Array.from({ length: count }, (_, k) => asset(start + k)),
     endCursor: String(start + count),
     hasNextPage: start + count < TOTAL,
-    totalCount: TOTAL,
+    totalCount: TOTAL - first,
   };
 }
 

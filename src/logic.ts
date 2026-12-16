@@ -25,17 +25,17 @@ export const emptyDeck: Deck = { photos: [], index: 0, history: [], flipped: new
 
 export type SwipeResult = {
   deck: Deck;
-  /** The round is over: it reached ROUND swipes, or there are no photos left */
+  /** The round is over: it reached its size (ROUND, or fewer when the free photos for today run out), or there are no photos left */
   roundOver: boolean;
 };
 
-export function swipe(d: Deck, dir: Dir, hasMore: boolean): SwipeResult | null {
+export function swipe(d: Deck, dir: Dir, hasMore: boolean, size = ROUND): SwipeResult | null {
   const p = d.photos[d.index];
   if (!p) return null;
   const history = [...d.history, { id: p.id, dir }];
   const index = d.index + 1;
   const ranOut = index >= d.photos.length && !hasMore;
-  return { deck: { ...d, history, index }, roundOver: history.length >= ROUND || ranOut };
+  return { deck: { ...d, history, index }, roundOver: history.length >= size || ranOut };
 }
 
 export function undo(d: Deck): { deck: Deck; restored: Decision } | null {
@@ -133,19 +133,31 @@ export function addSpace(a: Space, b: Space): Space {
   return { phone: a.phone + b.phone, cloud: a.cloud + b.cloud };
 }
 
-/** Ask for a rating after this many rounds (the system rating prompt; iOS decides how often it appears) */
-export const REVIEW_AT_ROUND = 3;
+/**
+ * Ask for a rating after this many rounds (the system rating prompt; iOS decides how often it appears).
+ * Round 2, not 3: on the first day the third round uses up the free photos, and asking then would land on top of that.
+ */
+export const REVIEW_AT_ROUND = 2;
 
 export function shouldAskReview(roundsDone: number): boolean {
   return roundsDone === REVIEW_AT_ROUND;
 }
 
-/** Free rounds a day before the one-time unlock: more on the first day so people can see what it does */
-export const FREE_ROUNDS_FIRST_DAY = 3;
-export const FREE_ROUNDS_PER_DAY = 1;
+/**
+ * Free photos a day before the one-time unlock: three rounds on the first day so people can see what it does,
+ * then one round a day. Counted in photos, not rounds, so a short round (a small limited selection) uses only
+ * what it swiped.
+ */
+export const FREE_FIRST_DAY = 3 * ROUND;
+export const FREE_PER_DAY = ROUND;
 
-/** Free rounds left today. Only finished rounds count; a round given up halfway is not saved and does not count */
-export function freeRoundsLeft(firstDay: string, day: string, roundsToday: number): number {
-  const allowed = firstDay === day ? FREE_ROUNDS_FIRST_DAY : FREE_ROUNDS_PER_DAY;
-  return Math.max(0, allowed - roundsToday);
+/** Free photos left today. Only finished rounds count; a round given up halfway is not saved and does not count */
+export function freeLeftToday(firstDay: string, day: string, swipedToday: number): number {
+  const allowed = firstDay === day ? FREE_FIRST_DAY : FREE_PER_DAY;
+  return Math.max(0, allowed - swipedToday);
+}
+
+/** Size of the next round: a full round once unlocked, otherwise no more than the free photos left */
+export function roundSize(unlocked: boolean, freeLeft: number): number {
+  return unlocked ? ROUND : Math.min(ROUND, freeLeft);
 }

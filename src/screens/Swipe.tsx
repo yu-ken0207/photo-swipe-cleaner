@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import { Deck, type DeckHandle } from '../components/Deck';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
-import { ROUND, type Session } from '../session';
+import type { Session } from '../session';
 import type { Photo } from '../photos';
 
 export function Swipe({ s }: { s: Session }) {
@@ -32,10 +32,10 @@ export function Swipe({ s }: { s: Session }) {
         </Chunky>
         <View style={styles.prog}>
           <View style={styles.bar}>
-            <View style={[styles.barFill, { width: `${(s.roundDone / ROUND) * 100}%` }]} />
+            <View style={[styles.barFill, { width: `${(s.roundDone / s.roundSize) * 100}%` }]} />
           </View>
           <Text style={styles.progText}>
-            {t.swipeProgress(s.roundDone, ROUND, s.index, s.total)}
+            {t.swipeProgress(s.roundDone, s.roundSize, s.index, s.total)}
           </Text>
         </View>
         <Pressable

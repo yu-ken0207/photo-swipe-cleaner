@@ -12,8 +12,8 @@ type Props = { limited: boolean; total: number; onPickMore: () => void; style?: 
 export function FinishedCard({ limited, total, onPickMore, style }: Props) {
   return (
     <View style={[styles.card, style]}>
-      <Text style={styles.title}>{limited ? t.limitedDone(total) : t.allDone}</Text>
-      <Text style={styles.sub}>{limited ? t.limitedDoneSub : t.newPhotosLater}</Text>
+      <Text style={styles.title}>{!limited ? t.allDone : total === 0 ? t.limitedNone : t.limitedDone(total)}</Text>
+      <Text style={styles.sub}>{!limited ? t.newPhotosLater : total === 0 ? t.limitedNoneSub : t.limitedDoneSub}</Text>
       {limited && (
         <Chunky label={t.addPhotos} onPress={onPickMore} shadow={3} style={styles.button}>
           <Text style={styles.buttonText}>{t.addPhotos}</Text>

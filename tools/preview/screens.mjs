@@ -26,8 +26,8 @@ const RUNS = [
   { name: 'zh-393', locale: 'zh-TW', width: 393, height: 852 },
 ];
 const LABELS = {
-  'en-US': { privacy: 'Privacy', addPhotos: 'Add more photos', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, out: "Today's free rounds are done", buy: /^Unlock/, keepSwiping: 'Keep swiping' },
-  'zh-TW': { privacy: '隱私', addPhotos: '加入更多照片', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, out: '今天的免費整理用完了', buy: /^一次買斷/, keepSwiping: '繼續整理' },
+  'en-US': { nextRound: 'Start the next round', privacy: 'Privacy', addPhotos: 'Add more photos', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, out: "Today's free photos are done", buy: /^Unlock/, keepSwiping: 'Keep swiping' },
+  'zh-TW': { nextRound: '繼續下一輪', privacy: '隱私', addPhotos: '加入更多照片', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, out: '今天的免費張數用完了', buy: /^一次買斷/, keepSwiping: '繼續整理' },
 };
 const README_SCREENS = ['home', 'swipe', 'pending', 'done'];
 
@@ -102,6 +102,21 @@ async function play(browser, base, run) {
   await page.waitForTimeout(900);
   await shot('limited-done');
   if ((await button(label.addPhotos).count()) === 0) problems.push('limited-done: no Add more photos button');
+  // Add the 12 older photos: they must come up even though they are older than the 8 already swiped
+  await button(label.addPhotos).click();
+  await page.waitForTimeout(1500);
+  await shot('limited-added');
+  if ((await button(label.nextRound).count()) === 0) problems.push('limited-added: the older photos did not come up');
+  else {
+    await button(label.nextRound).click();
+    await page.waitForTimeout(600);
+    let n = 0;
+    for (; (await button(label.keep).count()) > 0 && n < 20; n++) {
+      await button(label.keep).click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(330);
+    }
+    if (n !== 12) problems.push(`limited-added: expected 12 older photos, swiped ${n}`);
+  }
   await page.goto(base);
   await shot('home');
   await button(label.privacy).click();

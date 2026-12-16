@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import { FinishedCard } from '../components/FinishedCard';
-import { ROUND, type Session } from '../session';
+import type { Session } from '../session';
 import type { Access } from '../photos';
 
 export function Done({ s, access, onPickMore }: { s: Session; access: Access; onPickMore: () => void }) {
@@ -71,7 +71,7 @@ export function Done({ s, access, onPickMore }: { s: Session; access: Access; on
             {s.current && <Image source={{ uri: s.current.uri }} style={styles.nextImg} contentFit="cover" />}
             <View style={{ flex: 1 }}>
               <Text style={styles.nextSmall}>{t.nextRound}</Text>
-              <Text style={styles.nextTitle}>{t.nextRoundTitle(ROUND)}</Text>
+              <Text style={styles.nextTitle}>{t.nextRoundTitle(Math.min(s.nextSize, Math.max(0, s.total - s.index)))}</Text>
               <Text style={styles.nextSub}>{t.remaining(Math.max(0, s.total - s.index))}</Text>
             </View>
             <View style={styles.go}>

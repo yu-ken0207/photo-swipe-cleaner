@@ -15,7 +15,8 @@ import {
   toDeleteOf,
   flip as flipDeck,
   seenAfter,
-  freeRoundsLeft,
+  freeLeftToday,
+  roundSize,
   isKept as keptIn,
   undo as undoDeck,
   type Deck,
@@ -46,13 +47,15 @@ export function useSession() {
   const [enterFrom, setEnterFrom] = useState<{ id: string; dir: Dir } | undefined>();
   const [deleting, setDeleting] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const [roundsToday, setRoundsToday] = useState(0);
+  const [swipedToday, setSwipedToday] = useState(0);
+  const [size, setSize] = useState(ROUND); // size of the round being swiped
   const [firstDay, setFirstDay] = useState(today());
   const [day, setDay] = useState(today());
 
   const cursor = useRef<string | undefined>(undefined);
   const hasNext = useRef(true);
   const loading = useRef(false);
+  const generation = useRef(0); // bumped by every reload, so a page read for an older list is thrown away
   const seen = useRef<string[]>([]);
   const seenSet = useRef<ReadonlySet<string>>(new Set());
   const roundStartedAt = useRef(Date.now());
@@ -77,33 +80,40 @@ export function useSession() {
 
   const loadMore = useCallback(async () => {
     if (loading.current || !hasNext.current) return;
+    const gen = generation.current;
     loading.current = true;
     try {
       // Skip over pages that were all swiped before, so a long run of seen photos does not end the list
       let items: typeof deck.photos = [];
       do {
         const page = await loadPage(cursor.current, seenSet.current.size ? 200 : 60);
+        if (gen !== generation.current) return; // a reload started meanwhile; it reads the list again
         cursor.current = page.cursor;
         hasNext.current = page.hasNext;
         items = dropSeen(page.items, seenSet.current);
       } while (items.length === 0 && hasNext.current);
       setDeck((d) => ({ ...d, photos: [...d.photos, ...items] }));
     } finally {
-      loading.current = false;
-      setLoaded(true);
+      if (gen === generation.current) {
+        loading.current = false;
+        setLoaded(true);
+      }
     }
   }, []);
 
   /** Read the saved progress and load the photos not swiped yet */
   const reload = useCallback(async () => {
+    const gen = ++generation.current;
+    loading.current = false;
     const file = await loadSaved();
+    if (gen !== generation.current) return;
     // The store may have answered before the file was read
     saved.current = { ...file, unlocked: file.unlocked || boughtThisLaunch.current };
     seen.current = file.seen;
     seenSet.current = new Set(file.seen);
     setSavedToday(file.savedToday);
     setRounds(file.rounds);
-    setRoundsToday(file.roundsToday);
+    setSwipedToday(file.swipedToday);
     setFirstDay(file.firstDay);
     setDay(file.day);
     setUnlocked(saved.current.unlocked);
@@ -113,6 +123,7 @@ export function useSession() {
     setDeck(emptyDeck);
     setLoaded(false);
     const all = await countAll();
+    if (gen !== generation.current) return;
     setTotal(all);
     // Close enough for the progress bar: a photo removed from a limited selection may still be counted
     setBase(Math.min(file.seen.length, all));
@@ -149,9 +160,10 @@ export function useSession() {
   const toDelete = toDeleteOf(deck, fav);
   const finished = loaded && deck.index >= deck.photos.length && !hasNext.current;
   // The app may stay open past midnight: a new day starts with no rounds used
-  const usedToday = day === today() ? roundsToday : 0;
-  const freeLeft = freeRoundsLeft(firstDay, today(), usedToday);
+  const usedToday = day === today() ? swipedToday : 0;
+  const freeLeft = freeLeftToday(firstDay, today(), usedToday);
   const canStart = unlocked || freeLeft > 0;
+  const nextSize = roundSize(unlocked, freeLeft);
 
   /** End of a round: save progress, work out the result, show the summary */
   const finishRound = useCallback(
@@ -162,11 +174,11 @@ export function useSession() {
       seen.current = seenAfter(d, seen.current, deletedIds);
       seenSet.current = new Set(seen.current);
       const rounds0 = rounds + 1;
-      const roundsToday0 = usedToday + 1;
-      persist({ seen: seen.current, day: now, savedToday: today0, rounds: rounds0, roundsToday: roundsToday0 });
+      const swipedToday0 = usedToday + d.history.length;
+      persist({ seen: seen.current, day: now, savedToday: today0, rounds: rounds0, swipedToday: swipedToday0 });
       setSavedToday(today0);
       setRounds(rounds0);
-      setRoundsToday(roundsToday0);
+      setSwipedToday(swipedToday0);
       setDay(now);
       setLastRound({ ...stats, saved: space, seconds: Math.round((Date.now() - roundStartedAt.current) / 1000) });
       setDeck(d);
@@ -178,23 +190,24 @@ export function useSession() {
     [savedToday, rounds, metas, day, usedToday, persist],
   );
 
-  /** Out of free rounds and not unlocked: show the unlock screen instead */
+  /** Out of free photos for today and not unlocked: show the unlock screen instead */
   const startRound = useCallback(() => {
     if (!canStart) {
       setPhase('unlock');
       return;
     }
+    setSize(nextSize);
     setDeck((d) => resetRound(d));
     roundStartedAt.current = Date.now();
     setEnterFrom(undefined);
     setPhase('swipe');
-  }, [canStart]);
+  }, [canStart, nextSize]);
 
   const goPending = useCallback(() => setPhase('pending'), []);
 
   const swiped = useCallback(
     (dir: Dir) => {
-      const r = swipeDeck(deck, dir, hasNext.current);
+      const r = swipeDeck(deck, dir, hasNext.current, size);
       if (!r) return;
       setDeck(r.deck);
       setEnterFrom(undefined);
@@ -203,7 +216,7 @@ export function useSession() {
         else finishRound(r.deck, noSpace, 0);
       }
     },
-    [deck, finishRound],
+    [deck, finishRound, size],
   );
 
   const undo = useCallback(() => {
@@ -250,6 +263,8 @@ export function useSession() {
     isFavorite: fav,
     favoritesKept: pending.filter((p) => fav(p.id) && isKept(p.id)).length,
     roundDone: deck.history.length,
+    roundSize: size,
+    nextSize,
     canUndo: deck.history.length > 0,
     finished,
     savedToday,

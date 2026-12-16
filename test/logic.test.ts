@@ -1,5 +1,6 @@
 import {
-  freeRoundsLeft,
+  freeLeftToday,
+  roundSize,
   ROUND,
   addSpace,
   spaceOf,
@@ -195,21 +196,33 @@ describe('favorites', () => {
 });
 
 describe('rating prompt', () => {
-  test('asks only after the third round', () => {
-    expect([1, 2, 3, 4, 10].map(shouldAskReview)).toEqual([false, false, true, false, false]);
+  test('asks only after the second round', () => {
+    expect([1, 2, 3, 4, 10].map(shouldAskReview)).toEqual([false, true, false, false, false]);
   });
 });
 
-describe('free rounds', () => {
-  test('three on the first day, then one a day', () => {
-    expect(freeRoundsLeft('2026-12-5', '2026-12-5', 0)).toBe(3);
-    expect(freeRoundsLeft('2026-12-5', '2026-12-5', 2)).toBe(1);
-    expect(freeRoundsLeft('2026-12-5', '2026-12-5', 3)).toBe(0);
-    expect(freeRoundsLeft('2026-12-5', '2026-12-6', 0)).toBe(1);
-    expect(freeRoundsLeft('2026-12-5', '2026-12-6', 1)).toBe(0);
+describe('free photos', () => {
+  test('90 on the first day, then 30 a day', () => {
+    expect(freeLeftToday('2026-12-5', '2026-12-5', 0)).toBe(90);
+    expect(freeLeftToday('2026-12-5', '2026-12-5', 68)).toBe(22);
+    expect(freeLeftToday('2026-12-5', '2026-12-5', 90)).toBe(0);
+    expect(freeLeftToday('2026-12-5', '2026-12-6', 0)).toBe(30);
+    expect(freeLeftToday('2026-12-5', '2026-12-6', 30)).toBe(0);
   });
 
   test('never below zero', () => {
-    expect(freeRoundsLeft('2026-12-5', '2026-12-6', 5)).toBe(0);
+    expect(freeLeftToday('2026-12-5', '2026-12-6', 50)).toBe(0);
+  });
+
+  test('a round is cut short when the free photos run out; unlocked is always a full round', () => {
+    expect(roundSize(false, 90)).toBe(ROUND);
+    expect(roundSize(false, 22)).toBe(22);
+    expect(roundSize(true, 0)).toBe(ROUND);
+  });
+
+  test('a short round ends at its own size', () => {
+    let d = deckOf(40);
+    for (let i = 0; i < 4; i++) d = swipe(d, 1, true, 5)!.deck;
+    expect(swipe(d, 1, true, 5)!.roundOver).toBe(true);
   });
 });
