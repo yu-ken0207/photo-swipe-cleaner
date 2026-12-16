@@ -30,7 +30,7 @@ import { maybeAskReview } from './review';
 
 export { ROUND };
 
-export type Phase = 'home' | 'swipe' | 'pending' | 'done' | 'unlock';
+export type Phase = 'home' | 'swipe' | 'pending' | 'done' | 'unlock' | 'privacy';
 
 export type RoundResult = { saved: Space; deleted: number; kept: number; rescued: number; seconds: number; total: number };
 

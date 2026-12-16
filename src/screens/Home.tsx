@@ -6,6 +6,7 @@ import { formatBytes, splitBytes } from '../format';
 import { t } from '../i18n';
 import { Icon, type IconName } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
+import { FinishedCard } from '../components/FinishedCard';
 import type { Session } from '../session';
 import type { Access } from '../photos';
 
@@ -28,17 +29,14 @@ export function Home({ s, access, onPickMore }: Props) {
       </Text>
       {anyToday && <Text style={styles.note}>{t.spaceNote(s.savedToday.cloud > 0 ? formatBytes(s.savedToday.cloud) : null)}</Text>}
 
-      {access === 'limited' && (
+      {access === 'limited' && !s.finished && (
         <Pressable onPress={onPickMore} style={styles.limited} accessibilityRole="button">
           <Text style={styles.limitedText}>{t.limited}</Text>
         </Pressable>
       )}
 
       {s.finished ? (
-        <View style={[styles.continue, { backgroundColor: C.lime }]}>
-          <Text style={styles.cTitle}>{t.allDone}</Text>
-          <Text style={styles.cMeta}>{t.newPhotosLater}</Text>
-        </View>
+        <FinishedCard limited={access === 'limited'} total={s.total} onPickMore={onPickMore} style={styles.finished} />
       ) : (
         <Chunky label={started ? t.resume : t.start} onPress={s.startRound} color={C.yellow} shadow={5} style={styles.continue}>
           <View style={styles.cRow}>
@@ -71,11 +69,16 @@ export function Home({ s, access, onPickMore }: Props) {
       <Group icon="video" tint={C.sky} title={t.largeVideos} sub={t.comingLater} />
       <Group icon="cal" tint={C.lime} title={t.thisMonth} sub={t.comingLater} />
 
-      {!s.unlocked && (
-        <Pressable onPress={() => s.setPhase('unlock')} accessibilityRole="button" hitSlop={10} style={styles.restore}>
-          <Text style={styles.restoreText}>{t.restore}</Text>
+      <View style={styles.footer}>
+        <Pressable onPress={() => s.setPhase('privacy')} accessibilityRole="button" hitSlop={10}>
+          <Text style={styles.restoreText}>{t.privacyLink}</Text>
         </Pressable>
-      )}
+        {!s.unlocked && (
+          <Pressable onPress={() => s.setPhase('unlock')} accessibilityRole="button" hitSlop={10}>
+            <Text style={styles.restoreText}>{t.restore}</Text>
+          </Pressable>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -112,7 +115,8 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', backgroundColor: C.mint },
   cMeta: { color: C.sub, fontSize: 13, marginTop: 8, fontWeight: '600' },
   cFree: { marginTop: 2, color: C.brown, fontWeight: '800' },
-  restore: { alignSelf: 'center', paddingVertical: 10, marginTop: 6 },
+  footer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 28, rowGap: 10, paddingVertical: 10, marginTop: 6 },
+  finished: { marginBottom: 28 },
   restoreText: { color: C.brown, fontSize: 14, fontWeight: '800' },
   cGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   sec: { color: C.brown, fontSize: 14, fontWeight: '800', marginBottom: 10, marginLeft: 4 },

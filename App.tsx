@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { C } from './src/theme';
-import { t } from './src/i18n';
 import { checkAccess, pickMorePhotos, requestAccess, type Access } from './src/photos';
 import { useSession } from './src/session';
 import { Home } from './src/screens/Home';
@@ -12,7 +11,7 @@ import { Swipe } from './src/screens/Swipe';
 import { Pending } from './src/screens/Pending';
 import { Done } from './src/screens/Done';
 import { Unlock } from './src/screens/Unlock';
-import { Chunky } from './src/components/Chunky';
+import { Privacy } from './src/screens/Privacy';
 
 export default function App() {
   return (
@@ -51,24 +50,15 @@ function Main() {
 
   if (access === 'none') {
     return (
-      <View style={[styles.fill, styles.center]}>
-        <Text style={styles.h}>{t.introTitle}</Text>
-        <Text style={styles.p}>{t.introBody}</Text>
-        <Chunky
-          label={t.allowPhotos}
-          color={C.yellow}
-          shadow={5}
-          style={styles.cta}
-          onPress={async () => {
-            const a = await requestAccess();
-            setAccess(a);
-            if (a !== 'none') s.reload();
-            else Linking.openSettings();
-          }}
-        >
-          <Text style={styles.ctaText}>{t.allowPhotos}</Text>
-        </Chunky>
-      </View>
+      <Privacy
+        mode="intro"
+        onAllow={async () => {
+          const a = await requestAccess();
+          setAccess(a);
+          if (a !== 'none') s.reload();
+          else Linking.openSettings();
+        }}
+      />
     );
   }
 
@@ -83,9 +73,11 @@ function Main() {
     case 'pending':
       return <Pending s={s} />;
     case 'done':
-      return <Done s={s} />;
+      return <Done s={s} access={access} onPickMore={pickMore} />;
     case 'unlock':
       return <Unlock s={s} />;
+    case 'privacy':
+      return <Privacy mode="view" onClose={() => s.setPhase('home')} />;
     default:
       return <Home s={s} access={access} onPickMore={pickMore} />;
   }
@@ -93,9 +85,4 @@ function Main() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C.bg },
-  center: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  h: { color: C.ink, fontSize: 30, fontWeight: '900', textAlign: 'center', lineHeight: 40 },
-  p: { color: C.sub, fontSize: 16, textAlign: 'center', marginTop: 14, lineHeight: 24 },
-  cta: { marginTop: 32, height: 60, borderRadius: 20, alignSelf: 'stretch' },
-  ctaText: { color: C.ink, fontSize: 18, fontWeight: '900' },
 });

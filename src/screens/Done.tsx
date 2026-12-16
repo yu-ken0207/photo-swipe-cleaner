@@ -9,9 +9,11 @@ import { formatBytes, splitBytes } from '../format';
 import { t } from '../i18n';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
+import { FinishedCard } from '../components/FinishedCard';
 import { ROUND, type Session } from '../session';
+import type { Access } from '../photos';
 
-export function Done({ s }: { s: Session }) {
+export function Done({ s, access, onPickMore }: { s: Session; access: Access; onPickMore: () => void }) {
   const insets = useSafeAreaInsets();
   const r = s.lastRound;
   const pop = useSharedValue(0.6);
@@ -50,9 +52,7 @@ export function Done({ s }: { s: Session }) {
       </View>
 
       {s.finished ? (
-        <View style={[styles.next, { backgroundColor: C.lime }]}>
-          <Text style={styles.nextTitle}>{t.allDone}</Text>
-        </View>
+        <FinishedCard limited={access === 'limited'} total={s.total} onPickMore={onPickMore} />
       ) : !s.canStart ? (
         <Chunky label={t.outTitle} onPress={() => s.setPhase('unlock')} color={C.yellow} shadow={5} style={styles.next}>
           <View style={styles.nextRow}>

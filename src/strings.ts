@@ -28,8 +28,10 @@ const en = {
   /** Under the big number. `cloud` is the formatted size of what was only in iCloud, or null. */
   spaceNote: (cloud: string | null) => `${cloud ? `Plus about ${cloud} in iCloud. ` : ''}Empty Recently Deleted to get the space back`,
 
-  introTitle: 'One swipe at a time,\nclear out old photos',
-  introBody: 'Swipe left to delete, right to keep. Your photos stay on your phone and are never uploaded.',
+  privacyTitle: 'Your photos stay on your phone',
+  privacyPoints: ['No data collected, no account', 'Photos are handled on your phone and never uploaded', 'No ads, no tracking', 'Open source: anyone can check the code'],
+  seeCode: 'See the code',
+  privacyLink: 'Privacy',
   allowPhotos: 'Allow photos',
 
   del: 'Delete',
@@ -41,6 +43,9 @@ const en = {
   todayFreed: "Space from today's deletions",
   limited: 'You shared only some of your photos. Tap here to add more.',
   newPhotosLater: 'New photos will show up here',
+  limitedDone: (n: number) => (n === 1 ? 'The 1 photo you shared is done' : `All ${count(n)} photos you shared are done`),
+  limitedDoneSub: 'Add more photos to keep going',
+  addPhotos: 'Add more photos',
   resume: 'Continue',
   start: 'Start',
   homeProgress: (done: number, total: number) => `${count(done)} / ${count(total)} · oldest first`,
@@ -118,8 +123,10 @@ const zhHant: Strings = {
   date: (d) => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`,
   spaceNote: (cloud) => `${cloud ? `另外 iCloud 約 ${cloud}。` : ''}清空「最近刪除」後才會真的空出來`,
 
-  introTitle: '一張一張滑，\n清掉用不到的照片',
-  introBody: '往左滑刪掉、往右滑留下。照片只在手機上處理，不會上傳。',
+  privacyTitle: '你的照片，\n只留在你的手機上',
+  privacyPoints: ['不收集任何資料，沒有帳號', '照片只在手機上處理，不會上傳', '沒有廣告，也不追蹤你', '程式碼公開，誰都可以檢查'],
+  seeCode: '看程式碼',
+  privacyLink: '隱私',
   allowPhotos: '開放照片',
 
   del: '刪除',
@@ -131,6 +138,9 @@ const zhHant: Strings = {
   todayFreed: '今天刪掉的照片，手機可空出',
   limited: '你只開放了部分照片。點這裡加入更多照片。',
   newPhotosLater: '新拍的照片之後會出現在這裡',
+  limitedDone: (n) => `你開放的 ${count(n)} 張都滑完了`,
+  limitedDoneSub: '想整理更多，可以再加入照片',
+  addPhotos: '加入更多照片',
   resume: '繼續整理',
   start: '開始整理',
   homeProgress: (done, total) => `${count(done)} / ${count(total)}・從最舊的開始`,

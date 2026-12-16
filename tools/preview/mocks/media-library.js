@@ -1,7 +1,8 @@
 // A fake photo library for the browser preview: 8,420 drawn landscapes, one a day from March 2021.
 // Every 7th is a 32-second video, every 5th a Live Photo, every 6th a favorite, and every 4th is only in iCloud.
-// Add ?access=none or ?access=limited to the address to see the other permission screens.
-const TOTAL = 8420;
+// Add ?access=none or ?access=limited to the address to see the other permission screens; limited shares only 8 photos.
+const access = new URLSearchParams(globalThis.location?.search ?? '').get('access');
+const TOTAL = access === 'limited' ? 8 : 8420;
 const START = Date.UTC(2021, 2, 2);
 const DAY = 86400000;
 
@@ -45,8 +46,6 @@ function asset(i) {
     duration: video ? 32 : 0,
   };
 }
-
-const access = new URLSearchParams(globalThis.location?.search ?? '').get('access');
 
 async function permission() {
   return { status: access === 'none' ? 'undetermined' : 'granted', accessPrivileges: access === 'limited' ? 'limited' : 'all' };
