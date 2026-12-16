@@ -1,9 +1,12 @@
 // A fake photo library for the browser preview: 8,420 drawn landscapes, one a day from March 2021.
 // Every 7th is a 32-second video, every 5th a Live Photo, every 6th a favorite, and every 4th is only in iCloud.
 // Add ?access=none or ?access=limited to the address to see the other permission screens.
+// Add ?photos=N to show real pictures from /store-photos/01.jpg to N.jpg instead (used for store screenshots).
 // Limited shares the 8 newest of the first 20 photos; the picker then adds the 12 older ones and reports a change,
 // like iOS does, so the preview can check that photos older than the ones already swiped still come up.
-const access = new URLSearchParams(globalThis.location?.search ?? '').get('access');
+const params = new URLSearchParams(globalThis.location?.search ?? '');
+const access = params.get('access');
+const storePhotos = Number(params.get('photos')) || 0;
 let first = access === 'limited' ? 12 : 0; // index of the first photo shared
 let TOTAL = access === 'limited' ? 20 : 8420;
 const listeners = new Set();
@@ -41,7 +44,7 @@ function asset(i) {
   const video = i % 7 === 3;
   return {
     id: `p${i}`,
-    uri: picture(i % 24),
+    uri: storePhotos ? `/store-photos/${String((i % storePhotos) + 1).padStart(2, '0')}.jpg` : picture(i % 24),
     mediaType: video ? 'video' : 'photo',
     mediaSubtypes: i % 5 === 1 ? ['livePhoto'] : [],
     width: 3000,

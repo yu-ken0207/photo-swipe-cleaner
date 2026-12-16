@@ -39,7 +39,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "preview": "PICCRUSH_PREVIEW=1 expo start --web",
-    "screens": "node tools/preview/screens.mjs"
+    "screens": "node tools/preview/screens.mjs",
+    "store-shots": "node tools/preview/store.mjs"
   },
   "private": true,
   "jest": {
