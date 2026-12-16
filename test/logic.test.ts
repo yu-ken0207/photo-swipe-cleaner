@@ -32,47 +32,47 @@ const photo = (n: number, t = n * 1000): Photo => ({
 });
 const deckOf = (n: number): Deck => ({ ...emptyDeck, photos: Array.from({ length: n }, (_, i) => photo(i + 1)) });
 
-/** 依序滑，'L' 刪除、'R' 留下 */
+/** Swipe in order: 'L' deletes, 'R' keeps */
 function play(d: Deck, moves: string, hasMore = true): Deck {
   for (const m of moves) {
     const r = swipe(d, m === 'L' ? -1 : 1, hasMore);
-    if (!r) throw new Error('沒有照片可以滑');
+    if (!r) throw new Error('no photo left to swipe');
     d = r.deck;
   }
   return d;
 }
 
-describe('滑動', () => {
-  test('往左記成待刪除、往右留下，位置往後', () => {
+describe('swiping', () => {
+  test('left marks for deletion, right keeps, and the position moves on', () => {
     const d = play(deckOf(5), 'LRL');
     expect(d.index).toBe(3);
     expect(pendingOf(d).map((p) => p.id)).toEqual(['p1', 'p3']);
   });
 
-  test('滿 30 張這一輪就結束', () => {
+  test('the round ends at ROUND swipes', () => {
     let d = deckOf(40);
     d = play(d, 'R'.repeat(ROUND - 1));
     const r = swipe(d, 1, true)!;
     expect(r.roundOver).toBe(true);
   });
 
-  test('照片滑完、也沒有下一頁時，不滿 30 張也結束', () => {
+  test('the round ends early when photos run out and there is no next page', () => {
     const d = play(deckOf(3), 'RR', false);
     expect(swipe(d, -1, false)!.roundOver).toBe(true);
   });
 
-  test('還有下一頁沒載入時，清單滑到底不算結束', () => {
+  test('reaching the end of the list is not the end while another page is left', () => {
     const d = play(deckOf(3), 'RR', true);
     expect(swipe(d, -1, true)!.roundOver).toBe(false);
   });
 
-  test('沒有照片時不能滑', () => {
+  test('cannot swipe without photos', () => {
     expect(swipe(emptyDeck, 1, false)).toBeNull();
   });
 });
 
-describe('回上一張', () => {
-  test('退回一張，並告訴畫面從哪個方向飛回來', () => {
+describe('undo', () => {
+  test('goes back one photo and says which side it flies in from', () => {
     const d = play(deckOf(5), 'RL');
     const r = undo(d)!;
     expect(r.deck.index).toBe(1);
@@ -80,11 +80,11 @@ describe('回上一張', () => {
     expect(pendingOf(r.deck)).toHaveLength(0);
   });
 
-  test('這一輪還沒滑就不能回上一張', () => {
+  test('nothing to undo before the first swipe of a round', () => {
     expect(undo(deckOf(3))).toBeNull();
   });
 
-  test('救回之後又回上一張，救回的標記一起拿掉', () => {
+  test('undoing a rescued photo also clears its rescue mark', () => {
     let d = play(deckOf(5), 'L');
     d = flip(d, 'p1');
     const r = undo(d)!;
@@ -92,8 +92,8 @@ describe('回上一張', () => {
   });
 });
 
-describe('待刪除與救回', () => {
-  test('救回的不會被刪，再點一次改回刪除', () => {
+describe('to delete and rescue', () => {
+  test('a rescued photo is not deleted; another tap marks it again', () => {
     let d = play(deckOf(5), 'LLR');
     d = flip(d, 'p2');
     expect(toDeleteOf(d, noFavorite).map((p) => p.id)).toEqual(['p1']);
@@ -101,13 +101,13 @@ describe('待刪除與救回', () => {
     expect(toDeleteOf(d, noFavorite).map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
-  test('結算數字：刪除、留下、救回', () => {
+  test('summary counts: deleted, kept, rescued', () => {
     let d = play(deckOf(6), 'LLRRL');
     d = flip(d, 'p5');
     expect(roundStats(d, 2, noFavorite)).toEqual({ deleted: 2, kept: 2, rescued: 1, total: 5 });
   });
 
-  test('新的一輪清空決定和救回', () => {
+  test('a new round clears decisions and rescues', () => {
     let d = play(deckOf(5), 'LR');
     d = flip(d, 'p1');
     d = startRound(d);
@@ -117,8 +117,8 @@ describe('待刪除與救回', () => {
   });
 });
 
-describe('刪除之後', () => {
-  test('刪掉的從清單拿掉，位置往前，最上面還是同一張', () => {
+describe('after deleting', () => {
+  test('deleted photos leave the list and the same photo stays on top', () => {
     const d = play(deckOf(6), 'LRL');
     const top = d.photos[d.index].id;
     const after = removePhotos(d, new Set(['p1', 'p3']));
@@ -128,27 +128,27 @@ describe('刪除之後', () => {
   });
 });
 
-describe('記住滑到哪裡', () => {
-  test('記住最後一張滑過的拍攝時間', () => {
+describe('remembering the place', () => {
+  test('remembers when the last swiped photo was taken', () => {
     const d = play(deckOf(5), 'RRR');
     expect(progressAfter(d, null)).toEqual({ afterTime: 3000, seenAtTime: ['p3'] });
   });
 
-  test('還沒滑就沿用之前的進度', () => {
+  test('keeps the earlier progress when nothing was swiped', () => {
     const prev = { afterTime: 5, seenAtTime: ['x'] };
     expect(progressAfter(deckOf(3), prev)).toBe(prev);
   });
 
-  test('同一毫秒拍的照片：記住滑過的，接著滑時只出現沒滑過的', () => {
+  test('photos from the same millisecond: only the ones not swiped come back', () => {
     const photos = [photo(1, 1000), photo(2, 2000), photo(3, 2000), photo(4, 2000), photo(5, 3000)];
-    const d = play({ ...emptyDeck, photos }, 'RR'); // 滑過 p1、p2
+    const d = play({ ...emptyDeck, photos }, 'RR'); // p1 and p2 swiped
     const p = progressAfter(d, null)!;
     expect(p).toEqual({ afterTime: 2000, seenAtTime: ['p2'] });
-    // 重新打開時，相簿從 afterTime - 1 開始回傳（含同時間的照片）
+    // On reopening, the library returns photos from afterTime - 1, including that same moment
     expect(dropSeen(photos.slice(1), p).map((x) => x.id)).toEqual(['p3', 'p4', 'p5']);
   });
 
-  test('同一時間點跨兩輪，滑過的累積起來', () => {
+  test('swiped photos add up when one moment spans two rounds', () => {
     const photos = [photo(1, 2000), photo(2, 2000), photo(3, 2000)];
     let d = play({ ...emptyDeck, photos }, 'R');
     const p1 = progressAfter(d, null);
@@ -156,24 +156,24 @@ describe('記住滑到哪裡', () => {
     expect(progressAfter(d, p1)!.seenAtTime.sort()).toEqual(['p1', 'p2']);
   });
 
-  test('沒有進度時全部保留', () => {
+  test('keeps everything when there is no progress', () => {
     const photos = [photo(1), photo(2)];
     expect(dropSeen(photos, null)).toBe(photos);
   });
 });
 
-describe('能空出多少空間', () => {
-  test('手機上的原檔和只在 iCloud 的分開算，沒讀到大小的不算', () => {
+describe('space to free up', () => {
+  test('phone and iCloud are counted separately; unknown sizes are left out', () => {
     const sizes = { a: { bytes: 100, onPhone: true, favorite: false }, b: { bytes: 40, onPhone: false, favorite: false }, c: { bytes: 5, onPhone: true, favorite: false } };
     expect(spaceOf([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'x' }], sizes)).toEqual({ phone: 105, cloud: 40 });
   });
 
-  test('相加', () => {
+  test('adds up', () => {
     expect(addSpace({ phone: 1, cloud: 2 }, { phone: 10, cloud: 20 })).toEqual({ phone: 11, cloud: 22 });
   });
 });
 
-describe('喜好照片', () => {
+describe('favorites', () => {
   const fav = (id: string) => id === 'p2';
   function leftAll(n: number) {
     let d = { ...emptyDeck, photos: Array.from({ length: n }, (_, i) => photo(i + 1)) };
@@ -181,26 +181,26 @@ describe('喜好照片', () => {
     return d;
   }
 
-  test('往左滑的喜好照片預設救回，不會被刪', () => {
+  test('a favorite swiped left is kept by default', () => {
     const d = leftAll(3);
     expect(isKept(d, 'p2', fav)).toBe(true);
     expect(toDeleteOf(d, fav).map((p) => p.id)).toEqual(['p1', 'p3']);
   });
 
-  test('喜好照片點一下改成刪除，一般照片點一下救回', () => {
+  test('a tap deletes a favorite and rescues a normal photo', () => {
     let d = leftAll(3);
     d = flip(d, 'p2');
     d = flip(d, 'p3');
     expect(toDeleteOf(d, fav).map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
-  test('救回數包含預設救回的喜好照片', () => {
+  test('the rescued count includes favorites kept by default', () => {
     expect(roundStats(leftAll(3), 2, fav).rescued).toBe(1);
   });
 });
 
-describe('評分', () => {
-  test('只在第 3 輪結算時請使用者評分', () => {
+describe('rating prompt', () => {
+  test('asks only after the third round', () => {
     expect([1, 2, 3, 4, 10].map(shouldAskReview)).toEqual([false, false, true, false, false]);
   });
 });

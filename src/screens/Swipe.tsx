@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatCount } from '../format';
+import { t } from '../i18n';
 import { Deck, type DeckHandle } from '../components/Deck';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
@@ -16,7 +16,7 @@ export function Swipe({ s }: { s: Session }) {
   const [open, setOpen] = useState<Photo | null>(null);
   const busy = useRef(false);
 
-  // 按鈕連按時，等上一張飛完再接下一張
+  // When a button is tapped quickly, wait for the last card to fly off
   const fly = (dir: -1 | 1) => {
     if (busy.current || !s.current) return;
     busy.current = true;
@@ -27,7 +27,7 @@ export function Swipe({ s }: { s: Session }) {
   return (
     <View style={[styles.root, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 18 }]}>
       <View style={styles.top}>
-        <Chunky label="回首頁" onPress={() => s.setPhase('home')} shadow={2} style={styles.close} haptic={false}>
+        <Chunky label={t.backHome} onPress={() => s.setPhase('home')} shadow={2} style={styles.close} haptic={false}>
           <Icon name="close" size={20} color={C.ink} stroke={2.6} />
         </Chunky>
         <View style={styles.prog}>
@@ -35,18 +35,18 @@ export function Swipe({ s }: { s: Session }) {
             <View style={[styles.barFill, { width: `${(s.roundDone / ROUND) * 100}%` }]} />
           </View>
           <Text style={styles.progText}>
-            這一輪 {s.roundDone} / {ROUND}・全部 {formatCount(s.index)} / {formatCount(s.total)}
+            {t.swipeProgress(s.roundDone, ROUND, s.index, s.total)}
           </Text>
         </View>
         <Pressable
           onPress={s.goPending}
           disabled={s.pending.length === 0}
           accessibilityRole="button"
-          accessibilityLabel={`待刪除 ${s.pending.length} 張`}
+          accessibilityLabel={t.pendingLabel(s.pending.length)}
           style={[styles.pill, s.pending.length === 0 && { opacity: 0.5 }]}
         >
           <Icon name="trash" size={16} color="#fff" stroke={2.4} />
-          <Text style={styles.pillText}>{s.pending.length} 張</Text>
+          <Text style={styles.pillText}>{t.pendingPill(s.pending.length)}</Text>
         </Pressable>
       </View>
 
@@ -55,30 +55,30 @@ export function Swipe({ s }: { s: Session }) {
           <Deck ref={deck} cards={s.cards} metas={s.metas} enterFrom={s.enterFrom} onSwiped={s.swiped} onOpen={setOpen} />
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>{s.loaded ? '全部滑完了' : '讀取中…'}</Text>
+            <Text style={styles.emptyText}>{s.loaded ? t.allDone : t.loading}</Text>
           </View>
         )}
       </View>
 
       <View style={styles.hint}>
-        <Text style={[styles.hintText, { color: C.coral }]}>← 刪除</Text>
-        <Text style={[styles.hintText, { color: C.mintDark }]}>留下 →</Text>
+        <Text style={[styles.hintText, { color: C.coral }]}>← {t.del}</Text>
+        <Text style={[styles.hintText, { color: C.mintDark }]}>{t.keep} →</Text>
       </View>
 
       <View style={styles.btns}>
-        <Chunky label="刪除" onPress={() => fly(-1)} color={C.coral} style={styles.bigBtn} haptic={false} disabled={!s.current}>
+        <Chunky label={t.del} onPress={() => fly(-1)} color={C.coral} style={styles.bigBtn} haptic={false} disabled={!s.current}>
           <Icon name="x" size={30} color="#fff" stroke={3.2} />
         </Chunky>
-        <Chunky label="回上一張" onPress={s.undo} color={C.yellow} style={styles.smallBtn} disabled={!s.canUndo}>
+        <Chunky label={t.undo} onPress={s.undo} color={C.yellow} style={styles.smallBtn} disabled={!s.canUndo}>
           <Icon name="undo" size={22} color={C.ink} stroke={2.6} />
         </Chunky>
-        <Chunky label="留下" onPress={() => fly(1)} color={C.mint} style={styles.bigBtn} haptic={false} disabled={!s.current}>
+        <Chunky label={t.keep} onPress={() => fly(1)} color={C.mint} style={styles.bigBtn} haptic={false} disabled={!s.current}>
           <Icon name="check" size={32} color="#fff" stroke={3.4} />
         </Chunky>
       </View>
 
       <Modal visible={!!open} animationType="fade" onRequestClose={() => setOpen(null)} presentationStyle="overFullScreen" transparent>
-        <Pressable style={styles.full} onPress={() => setOpen(null)} accessibilityLabel="關閉">
+        <Pressable style={styles.full} onPress={() => setOpen(null)} accessibilityLabel={t.close}>
           {open && <Image source={{ uri: open.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />}
           <View style={[styles.fullClose, { top: insets.top + 10 }]}>
             <Icon name="close" size={22} color={C.ink} stroke={2.6} />

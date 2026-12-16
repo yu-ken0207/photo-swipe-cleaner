@@ -9,13 +9,14 @@ export type Photo = {
   height: number;
   creationTime: number;
   duration: number;
-  live: boolean; // 原況照片
+  live: boolean; // Live Photo
 };
 
 /**
- * 要另外讀的資訊（getAssetInfoAsync）：
- * onPhone：原檔在手機上（刪了能空出手機空間）；false 表示只在 iCloud，大小是估的。
- * favorite：在「照片」App 標成喜好。
+ * Details that need a separate read (getAssetInfoAsync).
+ * onPhone: the original is on the phone, so deleting it frees up space there; false means it is only in
+ * iCloud and the size is an estimate.
+ * favorite: marked as a favorite in the Photos app.
  */
 export type Meta = { bytes: number; onPhone: boolean; favorite: boolean };
 
@@ -40,12 +41,12 @@ export async function pickMorePhotos(): Promise<void> {
 
 export type Page = { items: Photo[]; cursor?: string; hasNext: boolean; total: number };
 
-/** 舊的照片先滑：依拍攝時間由舊到新 */
+/** Oldest photos first */
 export async function loadPage(after?: string, createdAfter?: number, first = 60): Promise<Page> {
   const r = await ML.getAssetsAsync({
     first,
     after,
-    // 往前退 1 毫秒，同一時間拍的照片也拿回來，再由 dropSeen 拿掉滑過的
+    // Go back 1 ms to include photos taken at the same moment; dropSeen removes the ones already swiped
     createdAfter: createdAfter === undefined ? undefined : createdAfter - 1,
     mediaType: [ML.MediaType.photo, ML.MediaType.video],
     sortBy: [[ML.SortBy.creationTime, true]],
@@ -67,13 +68,13 @@ export async function loadPage(after?: string, createdAfter?: number, first = 60
   };
 }
 
-/** 相簿裡照片和影片的總數 */
+/** Number of photos and videos in the library */
 export async function countAll(): Promise<number> {
   const r = await ML.getAssetsAsync({ first: 1, mediaType: [ML.MediaType.photo, ML.MediaType.video] });
   return r.totalCount;
 }
 
-/** 讀不到真實大小時（例如只在 iCloud）用畫素或長度估 */
+/** Estimate from pixels or length when the real size cannot be read, for example when it is only in iCloud */
 export function estimateSize(p: Photo): Meta {
   const bytes = p.isVideo
     ? Math.max(1, p.duration) * 1.5 * 1024 * 1024
@@ -97,13 +98,13 @@ export async function getMeta(p: Photo): Promise<Meta> {
       meta = { ...meta, favorite };
     }
   } catch {
-    // 讀不到就用估計值
+    // Cannot be read: keep the estimate
   }
   metaCache.set(p.id, meta);
   return meta;
 }
 
-/** 一次刪多張，iOS 只跳一次系統確認；按取消會回 false */
+/** Delete several at once, so iOS asks only once; returns false if the person cancels */
 export async function deletePhotos(ids: string[]): Promise<boolean> {
   try {
     return await ML.deleteAssetsAsync(ids);

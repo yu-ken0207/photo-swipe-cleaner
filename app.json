@@ -25,7 +25,8 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-image"
+      "expo-image",
+      "expo-localization"
     ],
     "locales": {
       "zh-Hant": "./locales/zh-Hant.json"

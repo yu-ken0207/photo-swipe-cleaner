@@ -35,7 +35,7 @@ export type RoundResult = { saved: Space; deleted: number; kept: number; rescued
 export function useSession() {
   const [phase, setPhase] = useState<Phase>('home');
   const [deck, setDeck] = useState<Deck>(emptyDeck);
-  const [base, setBase] = useState(0); // 之前已經滑過幾張（接著滑時，清單是從那裡開始的）
+  const [base, setBase] = useState(0); // photos swiped in earlier sessions; the list starts after them
   const [total, setTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [metas, setMetas] = useState<Record<string, Meta>>({});
@@ -66,7 +66,7 @@ export function useSession() {
     }
   }, []);
 
-  /** 讀進度，從上次滑到的地方接著載入 */
+  /** Read the saved progress and load from where swiping stopped */
   const reload = useCallback(async () => {
     const saved = await loadSaved();
     progress.current = saved.progress;
@@ -88,12 +88,12 @@ export function useSession() {
     await loadMore();
   }, [loadMore]);
 
-  // 快滑到已載入的尾巴就再載一頁
+  // Load another page when close to the end of what is loaded
   useEffect(() => {
     if (loaded && deck.photos.length - deck.index < 15) loadMore();
   }, [deck.index, deck.photos.length, loaded, loadMore]);
 
-  // 目前和後面幾張先算大小
+  // Read the size of the current photo and the next few
   useEffect(() => {
     deck.photos
       .slice(deck.index, deck.index + 4)
@@ -107,7 +107,7 @@ export function useSession() {
   const toDelete = toDeleteOf(deck, fav);
   const finished = loaded && deck.index >= deck.photos.length && !hasNext.current;
 
-  /** 一輪結束：記住進度、算結果、到結算畫面 */
+  /** End of a round: save progress, work out the result, show the summary */
   const finishRound = useCallback(
     (d: Deck, saved: Space, deleted: number) => {
       const stats = roundStats(d, deleted, fav);
@@ -120,7 +120,7 @@ export function useSession() {
       setLastRound({ ...stats, saved, seconds: Math.round((Date.now() - roundStartedAt.current) / 1000) });
       setDeck(d);
       setPhase('done');
-      // 結算畫面出來後再跳，避免蓋住動畫
+      // Wait for the summary to appear so the prompt does not cover the animation
       setTimeout(() => maybeAskReview(rounds0), 1200);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,12 +167,12 @@ export function useSession() {
     setDeleting(true);
     const ok = await deletePhotos(toDelete.map((p) => p.id));
     setDeleting(false);
-    if (!ok) return; // 在系統確認按了取消，留在這頁
+    if (!ok) return; // Cancelled in the system dialog: stay on this screen
     const saved = spaceOf(toDelete, metas);
     const stats = roundStats(deck, toDelete.length, fav);
     const after = removePhotos(deck, new Set(toDelete.map((p) => p.id)));
     setTotal((t) => t - toDelete.length);
-    // removePhotos 會把刪掉的從 history 拿掉，統計要用刪除前的
+    // removePhotos drops deleted photos from history, so the stats use the history from before
     finishRound({ ...after, history: deck.history, flipped: deck.flipped }, saved, stats.deleted);
     setDeck(after);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -19,7 +19,7 @@ export const C = {
 
 export const BORDER = 2.5;
 
-/** 粗線條風格的硬陰影（沒有模糊） */
+/** Hard shadow with no blur, to go with the thick outlines */
 export function hardShadow(offset: number): ViewStyle {
   return {
     shadowColor: C.ink,

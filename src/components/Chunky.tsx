@@ -13,7 +13,7 @@ type Props = {
   haptic?: boolean;
 };
 
-/** 粗框加硬陰影的按鈕；按下時往陰影的位置壓下去 */
+/** Button with a thick border and a hard shadow; pressing it pushes it into the shadow */
 export function Chunky({ onPress, style, color = C.white, shadow = 4, disabled, children, label, haptic = true }: Props) {
   return (
     <Pressable

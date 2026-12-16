@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
 import { formatBytes } from '../format';
+import { t } from '../i18n';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import { Stickers } from '../components/Sticker';
@@ -15,24 +16,24 @@ export function Pending({ s }: { s: Session }) {
   const cell = (width - 44 - 12) / 3;
   const n = s.toDelete.length;
   const space = s.toDeleteSpace;
-  const gain = space.phone > 0 ? `手機空出 ${formatBytes(space.phone)}` : space.cloud > 0 ? `iCloud 約 ${formatBytes(space.cloud)}` : '';
+  const gain = space.phone > 0 ? t.gainPhone(formatBytes(space.phone)) : space.cloud > 0 ? t.gainCloud(formatBytes(space.cloud)) : '';
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
       <View style={styles.top}>
-        <Pressable onPress={() => s.setPhase('swipe')} accessibilityRole="button" accessibilityLabel="回去繼續滑" hitSlop={12}>
+        <Pressable onPress={() => s.setPhase('swipe')} accessibilityRole="button" accessibilityLabel={t.backToSwiping} hitSlop={12}>
           <Icon name="back" size={28} color={C.ink} stroke={2.6} />
         </Pressable>
         <View>
-          <Text style={styles.title}>待刪除</Text>
-          <Text style={styles.sub}>{s.pending.length} 張，點一下可以救回</Text>
+          <Text style={styles.title}>{t.pendingTitle}</Text>
+          <Text style={styles.sub}>{t.pendingHint(s.pending.length)}</Text>
         </View>
       </View>
 
       {s.favoritesKept > 0 && (
         <View style={styles.favNote}>
           <Icon name="heart" size={18} color={C.coral} />
-          <Text style={styles.favNoteText}>有 {s.favoritesKept} 張是你的喜好照片，已經先幫你救回</Text>
+          <Text style={styles.favNoteText}>{t.favoritesKept(s.favoritesKept)}</Text>
         </View>
       )}
 
@@ -53,14 +54,14 @@ export function Pending({ s }: { s: Session }) {
                 s.flip(item.id);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`${fav ? '喜好照片，' : ''}${kept ? '已救回，點一下改成刪除' : '點一下救回'}`}
+              accessibilityLabel={t.cellLabel(fav, kept)}
               style={[styles.cell, { width: cell, height: cell * 1.33 }]}
             >
               <Image source={{ uri: item.uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={item.id} />
               {kept ? (
                 <View style={styles.rescued}>
                   <Icon name="restore" size={fav ? 22 : 26} color="#fff" />
-                  <Text style={styles.rescuedText}>{fav ? '先幫你救回\n點一下改刪除' : '已救回'}</Text>
+                  <Text style={styles.rescuedText}>{fav ? t.favoriteKept : t.kept}</Text>
                 </View>
               ) : (
                 meta && (
@@ -76,9 +77,9 @@ export function Pending({ s }: { s: Session }) {
       />
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 18 }]}>
-        <Text style={styles.note}>刪掉的照片會在「最近刪除」保留 30 天，清空後才會真的空出來</Text>
+        <Text style={styles.note}>{t.recentlyDeleted}</Text>
         <Chunky
-          label={n ? `刪除 ${n} 張` : '都救回了，繼續'}
+          label={n ? t.deleteCount(n) : t.nothingToDelete}
           onPress={s.confirmDelete}
           color={n ? C.coral : C.mint}
           shadow={5}
@@ -90,7 +91,7 @@ export function Pending({ s }: { s: Session }) {
           ) : (
             <View style={styles.ctaRow}>
               {n > 0 && <Icon name="trash" size={22} color="#fff" />}
-              <Text style={styles.ctaText}>{n ? `刪除 ${n} 張${gain ? `・${gain}` : ''}` : '都救回了，繼續'}</Text>
+              <Text style={styles.ctaText}>{n ? `${t.deleteCount(n)}${gain ? `${t.separator}${gain}` : ''}` : t.nothingToDelete}</Text>
             </View>
           )}
         </Chunky>

@@ -5,10 +5,11 @@ import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatCount, spaceNote, splitBytes } from '../format';
+import { formatBytes, splitBytes } from '../format';
+import { t } from '../i18n';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
-import type { Session } from '../session';
+import { ROUND, type Session } from '../session';
 
 export function Done({ s }: { s: Session }) {
   const insets = useSafeAreaInsets();
@@ -32,34 +33,34 @@ export function Done({ s }: { s: Session }) {
       <Animated.View style={[styles.badge, popStyle]}>
         <Icon name="check" size={34} color="#fff" stroke={3.4} />
       </Animated.View>
-      <Text style={styles.lab}>這一輪整理好了</Text>
+      <Text style={styles.lab}>{t.roundDone}</Text>
       <Animated.Text style={[styles.big, popStyle]}>
         {phone ? num : '0'}
         <Text style={styles.bigUnit}>{phone ? unit : 'MB'}</Text>
       </Animated.Text>
       <Text style={styles.sub}>
-        {mins} 分鐘整理了 {r.total} 張・手機可空出
+        {t.roundSummary(mins, r.total)}
       </Text>
-      {r.deleted > 0 && <Text style={styles.note}>{spaceNote(r.saved.cloud)}</Text>}
+      {r.deleted > 0 && <Text style={styles.note}>{t.spaceNote(r.saved.cloud > 0 ? formatBytes(r.saved.cloud) : null)}</Text>}
 
       <View style={styles.stats}>
-        <Stat n={r.deleted} label="刪除" />
-        <Stat n={r.kept} label="留下" />
-        <Stat n={r.rescued} label="救回" />
+        <Stat n={r.deleted} label={t.statDeleted} />
+        <Stat n={r.kept} label={t.statKept} />
+        <Stat n={r.rescued} label={t.statRescued} />
       </View>
 
       {s.finished ? (
         <View style={[styles.next, { backgroundColor: C.lime }]}>
-          <Text style={styles.nextTitle}>全部照片都滑完了</Text>
+          <Text style={styles.nextTitle}>{t.allDone}</Text>
         </View>
       ) : (
-        <Chunky label="繼續下一輪" onPress={s.startRound} color={C.sky} shadow={5} style={styles.next}>
+        <Chunky label={t.nextRoundButton} onPress={s.startRound} color={C.sky} shadow={5} style={styles.next}>
           <View style={styles.nextRow}>
             {s.current && <Image source={{ uri: s.current.uri }} style={styles.nextImg} contentFit="cover" />}
             <View style={{ flex: 1 }}>
-              <Text style={styles.nextSmall}>下一輪</Text>
-              <Text style={styles.nextTitle}>全部照片・再 30 張</Text>
-              <Text style={styles.nextSub}>還有 {formatCount(Math.max(0, s.total - s.index))} 張</Text>
+              <Text style={styles.nextSmall}>{t.nextRound}</Text>
+              <Text style={styles.nextTitle}>{t.nextRoundTitle(ROUND)}</Text>
+              <Text style={styles.nextSub}>{t.remaining(Math.max(0, s.total - s.index))}</Text>
             </View>
             <View style={styles.go}>
               <Icon name="chev" size={20} color={C.yellow} stroke={3} />
@@ -69,7 +70,7 @@ export function Done({ s }: { s: Session }) {
       )}
 
       <Pressable onPress={() => s.setPhase('home')} accessibilityRole="button" hitSlop={12}>
-        <Text style={styles.home}>回首頁</Text>
+        <Text style={styles.home}>{t.backHome}</Text>
       </Pressable>
     </View>
   );

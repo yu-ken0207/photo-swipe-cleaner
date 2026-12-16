@@ -14,7 +14,8 @@ import Animated, {
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatBytes, formatDate, formatDuration } from '../format';
+import { formatBytes, formatDuration } from '../format';
+import { t } from '../i18n';
 import type { Meta, Photo } from '../photos';
 import { Stickers } from './Sticker';
 import { Icon } from './Icon';
@@ -26,9 +27,9 @@ export type { Dir };
 export type DeckHandle = { fly: (dir: Dir) => void };
 
 type Props = {
-  cards: Photo[]; // 第一張在最上面，最多三張
+  cards: Photo[]; // first one is on top, three at most
   metas: Record<string, Meta>;
-  enterFrom?: { id: string; dir: Dir }; // 回上一張時，卡片從這個方向飛回來
+  enterFrom?: { id: string; dir: Dir }; // on undo, the card flies back in from this side
   onSwiped: (dir: Dir) => void;
   onOpen: (p: Photo) => void;
 };
@@ -39,13 +40,13 @@ const BACK_Y = [0, 14, 28];
 
 export const Deck = forwardRef<DeckHandle, Props>(function Deck({ cards, metas, enterFrom, onSwiped, onOpen }, ref) {
   const { width } = useWindowDimensions();
-  const drag = useSharedValue(0); // 最上面那張拖了多遠（0～1），讓後面的卡片跟著放大
+  const drag = useSharedValue(0); // how far the top card is dragged (0 to 1); the cards behind grow with it
   const topRef = useRef<DeckHandle>(null);
   const topId = cards[0]?.id;
 
   useImperativeHandle(ref, () => ({ fly: (dir) => topRef.current?.fly(dir) }), []);
 
-  // 換了最上面一張：後面的卡片角色已經往前一格，拖動量歸零
+  // New top card: the cards behind have already moved up one place, so reset the drag
   useLayoutEffect(() => {
     drag.value = 0;
   }, [topId, drag]);
@@ -93,6 +94,7 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
   const crossed = useSharedValue(false);
   const threshold = width * 0.3;
   const isTop = role === 0;
+  const date = t.date(new Date(photo.creationTime));
 
   useEffect(() => {
     if (enterDir) tx.value = withSpring(0, SPRING);
@@ -175,7 +177,7 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
     transform: [{ rotate: '10deg' }, { scale: interpolate(tx.value, [20, threshold], [0.8, 1], Extrapolation.CLAMP) }],
   }));
 
-  // 往右拖時「留下」印章出現在左上角，貼紙先淡出讓位
+  // Dragging right shows the Keep stamp at the top left, so fade the stickers out of its way
   const stickerFade = useAnimatedStyle(() => ({
     opacity: interpolate(tx.value, [0, threshold * 0.5], [1, 0], Extrapolation.CLAMP),
   }));
@@ -185,8 +187,8 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
       <Animated.View
         style={[styles.card, isTop && hardShadow(6), cardStyle]}
         accessible={isTop}
-        accessibilityLabel={`${formatDate(photo.creationTime)}，${meta?.favorite ? '喜好的' : ''}${photo.isVideo ? '影片' : photo.live ? '原況照片' : '照片'}`}
-        accessibilityHint="往左滑刪除，往右滑留下，點一下看完整照片"
+        accessibilityLabel={t.cardLabel(date, photo.isVideo ? 'video' : photo.live ? 'live' : 'photo', !!meta?.favorite)}
+        accessibilityHint={t.cardHint}
       >
         <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={photo.id} transition={0} />
         <View style={styles.fade} pointerEvents="none" />
@@ -202,20 +204,20 @@ const Card = forwardRef<DeckHandle, CardProps>(function Card(
           <>
             <Animated.View style={[styles.stamp, styles.stampDel, delStamp]} pointerEvents="none">
               <Icon name="trash" size={24} color="#fff" />
-              <Text style={styles.stampText}>刪除</Text>
+              <Text style={styles.stampText}>{t.del}</Text>
             </Animated.View>
             <Animated.View style={[styles.stamp, styles.stampKeep, keepStamp]} pointerEvents="none">
               <Icon name="check" size={24} color="#fff" stroke={3} />
-              <Text style={styles.stampText}>留下</Text>
+              <Text style={styles.stampText}>{t.keep}</Text>
             </Animated.View>
           </>
         )}
         <View style={styles.meta} pointerEvents="none">
-          <Text style={styles.metaDate}>{formatDate(photo.creationTime)}</Text>
+          <Text style={styles.metaDate}>{date}</Text>
           <View style={styles.metaRow}>
             {photo.isVideo && <Text style={styles.metaSub}>{formatDuration(photo.duration)} · </Text>}
             <Text style={[styles.metaSub, photo.isVideo && styles.metaBig]}>
-              {meta ? `${meta.onPhone ? '' : 'iCloud・約 '}${formatBytes(meta.bytes)}` : ' '}
+              {meta ? (meta.onPhone ? formatBytes(meta.bytes) : t.inCloud(formatBytes(meta.bytes))) : ' '}
             </Text>
           </View>
         </View>

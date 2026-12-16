@@ -1,12 +1,13 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BORDER, C, hardShadow } from '../theme';
 import { formatDuration } from '../format';
+import { t } from '../i18n';
 import { Icon } from './Icon';
 import type { Photo } from '../photos';
 
 /**
- * 卡片和待刪除格子左上角的貼紙：喜好（黃色）、原況或影片（白色）。
- * small 用在待刪除的小格子。
+ * Stickers at the top left of a card or a cell: favorite (yellow), Live Photo or video (white).
+ * `small` is for the cells on the To delete screen.
  */
 export function Stickers({
   photo,
@@ -19,7 +20,7 @@ export function Stickers({
   small?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const kind = photo.isVideo ? `影片 ${formatDuration(photo.duration)}` : photo.live ? '原況' : null;
+  const kind = photo.isVideo ? t.video(formatDuration(photo.duration)) : photo.live ? t.live : null;
   if (!favorite && !kind) return null;
   const sz = small ? s.small : s.big;
   return (
@@ -27,7 +28,7 @@ export function Stickers({
       {favorite && (
         <View style={[s.sticker, sz.box, s.fav]}>
           <Icon name="heart" size={sz.icon} color={C.coral} />
-          <Text style={[s.text, sz.text]}>喜好</Text>
+          <Text style={[s.text, sz.text]}>{t.favorite}</Text>
         </View>
       )}
       {kind && (

@@ -2,7 +2,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { formatCount, spaceNote, splitBytes } from '../format';
+import { formatBytes, splitBytes } from '../format';
+import { t } from '../i18n';
 import { Icon, type IconName } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import type { Session } from '../session';
@@ -20,26 +21,26 @@ export function Home({ s, access, onPickMore }: Props) {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: insets.bottom + 30, paddingHorizontal: 22 }}>
-      <Text style={styles.eyebrow}>今天刪掉的照片，手機可空出</Text>
+      <Text style={styles.eyebrow}>{t.todayFreed}</Text>
       <Text style={[styles.big, anyToday && { marginBottom: 4 }]}>
         {phone ? num : '0'}
         <Text style={styles.bigUnit}> {phone ? unit : 'MB'}</Text>
       </Text>
-      {anyToday && <Text style={styles.note}>{spaceNote(s.savedToday.cloud)}</Text>}
+      {anyToday && <Text style={styles.note}>{t.spaceNote(s.savedToday.cloud > 0 ? formatBytes(s.savedToday.cloud) : null)}</Text>}
 
       {access === 'limited' && (
         <Pressable onPress={onPickMore} style={styles.limited} accessibilityRole="button">
-          <Text style={styles.limitedText}>你只開放了部分照片。點這裡加入更多照片。</Text>
+          <Text style={styles.limitedText}>{t.limited}</Text>
         </Pressable>
       )}
 
       {s.finished ? (
         <View style={[styles.continue, { backgroundColor: C.lime }]}>
-          <Text style={styles.cTitle}>全部滑完了</Text>
-          <Text style={styles.cMeta}>新拍的照片之後會出現在這裡</Text>
+          <Text style={styles.cTitle}>{t.allDone}</Text>
+          <Text style={styles.cMeta}>{t.newPhotosLater}</Text>
         </View>
       ) : (
-        <Chunky label={started ? '繼續整理' : '開始整理'} onPress={s.startRound} color={C.yellow} shadow={5} style={styles.continue}>
+        <Chunky label={started ? t.resume : t.start} onPress={s.startRound} color={C.yellow} shadow={5} style={styles.continue}>
           <View style={styles.cRow}>
             {s.current ? (
               <Image source={{ uri: s.current.uri }} style={styles.cImg} contentFit="cover" />
@@ -47,13 +48,13 @@ export function Home({ s, access, onPickMore }: Props) {
               <View style={[styles.cImg, { backgroundColor: C.line }]} />
             )}
             <View style={styles.cBody}>
-              <Text style={styles.cLab}>{started ? '繼續整理' : '開始整理'}</Text>
-              <Text style={styles.cTitle}>全部照片</Text>
+              <Text style={styles.cLab}>{started ? t.resume : t.start}</Text>
+              <Text style={styles.cTitle}>{t.allPhotos}</Text>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${Math.max(2, progress * 100)}%` }]} />
               </View>
               <Text style={styles.cMeta}>
-                {s.loaded ? `${formatCount(s.index)} / ${formatCount(s.total)}・從最舊的開始` : '讀取相簿中…'}
+                {s.loaded ? t.homeProgress(s.index, s.total) : t.readingLibrary}
               </Text>
             </View>
             <View style={styles.cGo}>
@@ -63,11 +64,11 @@ export function Home({ s, access, onPickMore }: Props) {
         </Chunky>
       )}
 
-      <Text style={styles.sec}>分組</Text>
-      <Group icon="all" tint={C.lilac} title="全部照片" sub={`${formatCount(s.total)} 張`} active />
-      <Group icon="shot" tint={C.peach} title="截圖" sub="下一版" />
-      <Group icon="video" tint={C.sky} title="大影片" sub="下一版" />
-      <Group icon="cal" tint={C.lime} title="這個月" sub="下一版" />
+      <Text style={styles.sec}>{t.groups}</Text>
+      <Group icon="all" tint={C.lilac} title={t.allPhotos} sub={t.itemCount(s.total)} active />
+      <Group icon="shot" tint={C.peach} title={t.screenshots} sub={t.comingLater} />
+      <Group icon="video" tint={C.sky} title={t.largeVideos} sub={t.comingLater} />
+      <Group icon="cal" tint={C.lime} title={t.thisMonth} sub={t.comingLater} />
     </ScrollView>
   );
 }

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { C } from './src/theme';
+import { t } from './src/i18n';
 import { checkAccess, pickMorePhotos, requestAccess, type Access } from './src/photos';
 import { useSession } from './src/session';
 import { Home } from './src/screens/Home';
@@ -37,7 +38,7 @@ function Main() {
     refresh().then((a) => {
       if (a !== 'none') s.reload();
     });
-    // 從設定回來時重新檢查權限
+    // Check access again when coming back from Settings
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') refresh();
     });
@@ -50,10 +51,10 @@ function Main() {
   if (access === 'none') {
     return (
       <View style={[styles.fill, styles.center]}>
-        <Text style={styles.h}>一張一張滑，{'\n'}清掉用不到的照片</Text>
-        <Text style={styles.p}>往左滑刪掉、往右滑留下。照片只在手機上處理，不會上傳。</Text>
+        <Text style={styles.h}>{t.introTitle}</Text>
+        <Text style={styles.p}>{t.introBody}</Text>
         <Chunky
-          label="開放照片"
+          label={t.allowPhotos}
           color={C.yellow}
           shadow={5}
           style={styles.cta}
@@ -64,7 +65,7 @@ function Main() {
             else Linking.openSettings();
           }}
         >
-          <Text style={styles.ctaText}>開放照片</Text>
+          <Text style={styles.ctaText}>{t.allowPhotos}</Text>
         </Chunky>
       </View>
     );

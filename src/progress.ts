@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { noSpace, type Progress, type Space } from './logic';
 
-/** 存在手機上的進度：滑到哪裡、今天刪掉的照片能空出多少、總共完成幾輪 */
+/** Saved on the phone: where swiping stopped, the space today's deletions free up, and rounds completed */
 export type Saved = { progress: Progress | null; day: string; savedToday: Space; rounds: number };
 
 const file = () => new File(Paths.document, 'progress.json');
@@ -10,7 +10,7 @@ export function today(now = new Date()): string {
   return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
-/** 讀檔內容轉成進度；換日了就把「今天」歸零 */
+/** Parse the saved file; on a new day, today's total starts from zero */
 export function parseSaved(text: string | null, day: string): Saved {
   const empty: Saved = { progress: null, day, savedToday: noSpace, rounds: 0 };
   if (!text) return empty;
@@ -45,6 +45,6 @@ export async function writeSaved(s: Saved): Promise<void> {
   try {
     await file().write(JSON.stringify(s));
   } catch {
-    // 存不起來就算了，下次從頭滑
+    // Not saved: next time starts from the last saved place
   }
 }

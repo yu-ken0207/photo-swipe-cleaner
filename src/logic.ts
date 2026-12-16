@@ -1,23 +1,23 @@
 /**
- * 滑動整理的純邏輯（不碰相簿、不碰畫面），方便單元測試。
- * 照片依拍攝時間由舊到新排；index 指向最上面那張。
+ * The swiping rules, with no photo library or screen access so they can be unit tested.
+ * Photos are sorted oldest first; `index` points at the top card.
  */
 import type { Meta, Photo } from './photos';
 
-export type Dir = -1 | 1; // -1 往左＝刪除，1 往右＝留下
+export type Dir = -1 | 1; // -1 is left (delete), 1 is right (keep)
 export type Decision = { id: string; dir: Dir };
 
-export const ROUND = 30; // 每滑 30 張進一次「待刪除」
+export const ROUND = 30; // the To delete screen comes up after this many swipes
 
 export type Deck = {
   photos: Photo[];
   index: number;
-  history: Decision[]; // 這一輪的決定
-  /** 待刪除裡被點過的：一般照片點了是救回，喜好照片（預設救回）點了是改成刪除 */
+  history: Decision[]; // decisions in this round
+  /** Tapped on the To delete screen: a tap keeps a normal photo, and deletes a favorite (favorites are kept by default) */
   flipped: ReadonlySet<string>;
 };
 
-/** 這張是不是喜好照片 */
+/** Is this photo a favorite? */
 export type IsFavorite = (id: string) => boolean;
 export const noFavorite: IsFavorite = () => false;
 
@@ -25,7 +25,7 @@ export const emptyDeck: Deck = { photos: [], index: 0, history: [], flipped: new
 
 export type SwipeResult = {
   deck: Deck;
-  /** 這一輪結束了（滿 30 張，或照片滑完） */
+  /** The round is over: it reached ROUND swipes, or there are no photos left */
   roundOver: boolean;
 };
 
@@ -53,23 +53,23 @@ export function flip(d: Deck, id: string): Deck {
   return { ...d, flipped };
 }
 
-/** 待刪除裡這張要留下嗎：喜好照片預設留下，點過就反過來 */
+/** Will this photo be kept? Favorites are kept by default; a tap reverses the choice */
 export function isKept(d: Deck, id: string, fav: IsFavorite): boolean {
   return fav(id) !== d.flipped.has(id);
 }
 
-/** 這一輪往左滑的照片（含被救回的） */
+/** Photos swiped left in this round, including the ones kept afterwards */
 export function pendingOf(d: Deck): Photo[] {
   const byId = new Map(d.photos.map((p) => [p.id, p]));
   return d.history.filter((h) => h.dir === -1).map((h) => byId.get(h.id)).filter((p): p is Photo => !!p);
 }
 
-/** 真的要刪的照片（扣掉救回的） */
+/** Photos that will really be deleted */
 export function toDeleteOf(d: Deck, fav: IsFavorite): Photo[] {
   return pendingOf(d).filter((p) => !isKept(d, p.id, fav));
 }
 
-/** 照片從相簿刪掉後，從清單拿掉，index 跟著往前 */
+/** After photos are deleted from the library, drop them from the list and move `index` back to match */
 export function removePhotos(d: Deck, gone: ReadonlySet<string>): Deck {
   const before = d.photos.slice(0, d.index).filter((p) => gone.has(p.id)).length;
   return {
@@ -97,8 +97,8 @@ export function roundStats(d: Deck, deleted: number, fav: IsFavorite): RoundStat
 }
 
 /**
- * 下次打開要從哪裡接著滑：記住滑過的最後一張的拍攝時間，
- * 以及同一個時間點已經滑過的照片（避免同一毫秒拍的照片重複出現）。
+ * Where to continue next time: the time the last swiped photo was taken, plus the photos from that same
+ * moment already swiped, so photos taken in the same millisecond do not come up twice.
  */
 export type Progress = { afterTime: number; seenAtTime: string[] };
 
@@ -111,7 +111,7 @@ export function progressAfter(d: Deck, prev: Progress | null): Progress | null {
   return { afterTime, seenAtTime: [...new Set([...carry, ...seen])] };
 }
 
-/** 接著滑時，把同一時間點已經滑過的拿掉 */
+/** When continuing, drop the photos from that moment that were already swiped */
 export function dropSeen(photos: Photo[], p: Progress | null): Photo[] {
   if (!p) return photos;
   const seen = new Set(p.seenAtTime);
@@ -119,8 +119,8 @@ export function dropSeen(photos: Photo[], p: Progress | null): Photo[] {
 }
 
 /**
- * 刪掉照片能空出多少：手機上的原檔和只在 iCloud 的分開算。
- * 刪掉的照片會先進「最近刪除」放 30 天，清空後才會真的空出來。
+ * How much space deleting frees up: originals on the phone and photos only in iCloud are counted separately.
+ * Deleted photos stay in Recently Deleted for 30 days; the space comes back once that is emptied.
  */
 export type Space = { phone: number; cloud: number };
 
@@ -138,7 +138,7 @@ export function addSpace(a: Space, b: Space): Space {
   return { phone: a.phone + b.phone, cloud: a.cloud + b.cloud };
 }
 
-/** 第幾輪結算時請使用者評分（系統的評分視窗，之後由系統控制次數） */
+/** Ask for a rating after this many rounds (the system rating prompt; iOS decides how often it appears) */
 export const REVIEW_AT_ROUND = 3;
 
 export function shouldAskReview(roundsDone: number): boolean {
