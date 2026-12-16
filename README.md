@@ -1,0 +1,72 @@
+# PicCrush: Swipe Photo Cleaner
+
+**English** | [繁體中文](README.zh-TW.md)
+
+Clean up your iPhone photos one swipe at a time: left to delete, right to keep. Nothing is deleted until you confirm.
+
+![Four screens of PicCrush: home, swiping a photo left, the photos to delete, and the summary of a round](docs/screens.png)
+
+<sub>The real interface, run in a browser with drawn sample pictures.</sub>
+
+> **Status: early prototype.** The swiping rules have unit tests, but the app has not been tried on an iPhone yet, and it is not on the App Store.
+
+## How it works
+
+1. Photos come up oldest first. Swipe left to delete, right to keep, and undo if you slip.
+2. After 30 photos you see everything you swiped left. Tap a photo to keep it after all.
+3. Confirm once, and iOS moves the rest to Recently Deleted, where they stay for 30 days.
+4. Next time you continue where you stopped.
+
+Some details:
+
+- **Favorites are safe by default.** Swipe one left by mistake and it is kept unless you tap it again.
+- **The space shown is honest.** Photos on the phone and photos only in iCloud are counted separately, and the app reminds you that the space comes back only after you empty Recently Deleted.
+- **English and Traditional Chinese**, following the language of the phone.
+
+## Privacy
+
+The goal is an app that collects nothing and never uploads a photo. It has no account, no ads and no analytics, and the code is here for anyone to check.
+
+The packages it uses have not all been audited yet. The rules and the checklist are in [docs/privacy-rules.md](docs/privacy-rules.md).
+
+If you use iCloud Photos, deleting a photo also removes it from iCloud. That is how iOS works.
+
+## Run it
+
+You need [Node.js](https://nodejs.org/) 22 or later, and an iPhone with [Expo Go](https://expo.dev/go).
+
+```bash
+git clone https://github.com/yu-ken0207/photo-swipe-cleaner.git
+cd photo-swipe-cleaner
+npm ci
+npm start
+```
+
+Scan the QR code with the iPhone camera. The phone and the computer need to be on the same Wi-Fi.
+
+Deleting works on the real photo library, so start with a few photos you do not need.
+
+## Development
+
+```bash
+npm test            # swiping rules, saved progress, text in both languages
+npm run typecheck
+```
+
+| Where | What |
+|---|---|
+| `src/logic.ts` | The swiping rules, with no screen or photo library, so they are easy to test |
+| `src/session.ts` | Connects the rules to the photo library and the screens |
+| `src/photos.ts` | Reading and deleting photos |
+| `src/strings.ts` | Every word the app shows, in both languages |
+| `src/screens/`, `src/components/` | The interface |
+
+## Not built yet
+
+- Groups for screenshots, large videos and this month
+- The one-time purchase
+- The app's own icon
+
+## License
+
+The code is under [GPL-3.0](LICENSE). The names PicCrush and 照片速配 and the app's icon are not covered by it: if you publish your own version, use a different name and icon.

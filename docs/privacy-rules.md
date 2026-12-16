@@ -1,46 +1,49 @@
-# 隱私規則
+# Privacy rules
 
-PicCrush 對使用者的承諾：**程式碼開源、一次買斷、沒有廣告、不收集任何資料、照片不上傳任何雲端。**
-加任何功能或套件之前，先對照這份文件。
+**English** | [繁體中文](privacy-rules.zh-TW.md)
 
-## 1. 收費不用 RevenueCat
+What PicCrush sets out to give people: **open source code, one purchase, no ads, no data collected, and photos never uploaded anywhere.**
+Check this page before adding a feature or a package.
 
-- 收費用 Apple 的 App 內購買（一次性解鎖），直接接 StoreKit，在手機上驗證購買。
-- 不用 RevenueCat，也不用其他第三方收費服務。原因：這類服務會把購買紀錄和裝置代號傳到它們的伺服器，就做不到「不收集任何資料」。
-- 恢復購買也走 StoreKit，不另外架伺服器。
+## 1. No RevenueCat for payments
 
-## 2. 每個套件都要查
+- Payment is an Apple in-app purchase, a one-time unlock. The app talks to StoreKit directly and verifies the purchase on the phone.
+- No RevenueCat or any other third-party billing service. They send purchase records and device identifiers to their own servers, which breaks "no data collected".
+- Restoring a purchase also goes through StoreKit. There is no server of our own.
 
-新增或升級任何套件前，都要確認它不會連網、不會收集資料。查完把結果填進下表。
+## 2. Check every package
 
-檢查方法：
-1. 看套件的原始碼，搜尋 `fetch`、`XMLHttpRequest`、`URLSession`、`http://`、`https://`，確認沒有對外連線。
-2. 看套件文件，確認沒有預設開啟的統計、當機回報或遠端更新。
-3. 上架前打包正式版，在手機上抓封包實測：整個使用流程（滑照片、刪除、購買、恢復購買）中，除了 Apple 系統本身的購買連線，App 沒有任何對外連線。
+Before adding or upgrading a package, confirm that it does not use the network or collect data, and fill in the table.
 
-| 套件 | 用途 | 會連網嗎 | 查過的版本 | 結果 |
+How to check:
+1. Search its source for `fetch`, `XMLHttpRequest`, `URLSession`, `http://` and `https://`, and confirm it makes no outside connection.
+2. Read its documentation and confirm that no statistics, crash reports or remote updates are on by default.
+3. Before release, build the production version and capture its traffic on a phone. Through the whole flow (swiping, deleting, buying, restoring), the app must make no connection other than Apple's own purchase requests.
+
+| Package | Used for | Uses the network? | Version checked | Result |
 |---|---|---|---|---|
-| expo | 執行環境 | 待查 | | |
-| expo-file-system | 存進度 | 待查 | | |
-| expo-haptics | 震動回饋 | 待查 | | |
-| expo-image | 顯示照片 | 待查 | | |
-| expo-media-library | 讀取、刪除照片 | 待查 | | |
-| expo-status-bar | 狀態列 | 待查 | | |
-| react | 介面 | 待查 | | |
-| react-native | 介面 | 待查 | | |
-| react-native-gesture-handler | 滑動手勢 | 待查 | | |
-| react-native-reanimated | 動畫 | 待查 | | |
-| react-native-safe-area-context | 安全區域 | 待查 | | |
-| react-native-svg | 圖示 | 待查 | | |
-| react-native-worklets | 動畫執行緒 | 待查 | | |
-| expo-store-review | 跳出系統評分視窗（只呼叫 iOS 內建功能） | 待查 | | |
+| expo | Runtime | To check | | |
+| expo-file-system | Saving progress | To check | | |
+| expo-haptics | Vibration | To check | | |
+| expo-image | Showing photos | To check | | |
+| expo-localization | Reading the phone's language | To check | | |
+| expo-media-library | Reading and deleting photos | To check | | |
+| expo-status-bar | Status bar | To check | | |
+| react | Interface | To check | | |
+| react-native | Interface | To check | | |
+| react-native-gesture-handler | Swipe gestures | To check | | |
+| react-native-reanimated | Animation | To check | | |
+| react-native-safe-area-context | Safe areas | To check | | |
+| react-native-svg | Icons | To check | | |
+| react-native-worklets | Animation thread | To check | | |
+| expo-store-review | The system rating prompt (calls the iOS feature only) | To check | | |
 
-收費功能做好後，把 StoreKit 用的套件也加進來。
+Add the StoreKit package here once payments are built.
 
-## 3. 其他
+## 3. Other rules
 
-- 不放廣告。
-- 不做使用紀錄，不問年紀、性別；需要數據時只看 App Store Connect 後台。
-- 不使用 Expo 的遠端更新（expo-updates），它會連到更新伺服器。
-- 商店頁隱私標示填「不收集任何資料」。第 2 節的表沒全部查完、封包沒實測前，不能這樣寫。
-- 刪除的照片會依使用者的 iCloud 設定同步刪除，這是 iPhone 系統的行為，不是 App 上傳；商店頁和說明要寫清楚。
+- No ads.
+- No usage tracking, and no questions about age or gender. When numbers are needed, use App Store Connect only.
+- No Expo remote updates (expo-updates), because they connect to an update server.
+- The App Store privacy label should read "Data Not Collected". Do not claim this until the table in section 2 is complete and the traffic has been captured on a phone.
+- Deleting a photo also deletes it from iCloud when iCloud Photos is on. That is how the iPhone works, not an upload by the app. Say so on the store page and in the help text.
