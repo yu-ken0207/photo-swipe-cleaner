@@ -22,6 +22,7 @@ Some details:
 - **Favorites are safe by default.** Swipe one left by mistake and it is kept unless you tap it again.
 - **The space shown is honest.** Photos on the phone and photos only in iCloud are counted separately, and the app reminds you that the space comes back only after you empty Recently Deleted.
 - **English and Traditional Chinese**, following the language of the phone.
+- **Free to try, pay once to keep going.** Three free rounds on the first day, then one a day. A one-time purchase removes the limit: no subscription, no ads. The purchase goes through Apple's StoreKit only, with no server of ours or anyone else's.
 
 ## Privacy
 
@@ -58,8 +59,8 @@ npm run typecheck
 The app can run in a browser with a fake photo library of drawn landscapes, so you can try the screens without a phone. Nothing on your computer is read or deleted.
 
 ```bash
-npm run preview     # open the app in a browser; add ?access=none or ?access=limited to see the permission screens
-npm run screens     # play a round in English and Chinese, and check that no text runs past the edge of the screen
+npm run preview     # open the app in a browser; add ?access=none or ?access=limited to see the permission screens, or ?used=3 to start with today's free rounds used up
+npm run screens     # play a round in English and Chinese, then the unlock screens, and check that no text runs past the edge of the screen
 npm run screens -- --readme   # also redraw the pictures at the top of this README
 ```
 
@@ -71,14 +72,13 @@ npm run screens -- --readme   # also redraw the pictures at the top of this READ
 | `src/session.ts` | Connects the rules to the photo library and the screens |
 | `src/photos.ts` | Reading and deleting photos |
 | `src/strings.ts` | Every word the app shows, in both languages |
+| `src/iap.ts`, `src/purchase.ts` | The one-time purchase through StoreKit; in the browser preview, buying unlocks right away with no charge |
 | `src/screens/`, `src/components/` | The interface |
 | `tools/preview/` | The browser preview and the fake photo library |
 
 ## Not built yet
 
 - Groups for screenshots, large videos and this month
-- The one-time purchase
-- The app's own icon
 
 ## License
 

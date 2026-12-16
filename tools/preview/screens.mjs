@@ -26,8 +26,8 @@ const RUNS = [
   { name: 'zh-393', locale: 'zh-TW', width: 393, height: 852 },
 ];
 const LABELS = {
-  'en-US': { start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/ },
-  'zh-TW': { start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/ },
+  'en-US': { start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, out: "Today's free rounds are done", buy: /^Unlock/, keepSwiping: 'Keep swiping' },
+  'zh-TW': { start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, out: '今天的免費整理用完了', buy: /^一次買斷/, keepSwiping: '繼續整理' },
 };
 const README_SCREENS = ['home', 'swipe', 'pending', 'done'];
 
@@ -119,6 +119,36 @@ async function play(browser, base, run) {
   await button(label.confirm).click();
   await page.waitForTimeout(900);
   await shot('done');
+
+  // The last free round of the first day: the summary leads to the unlock screen
+  await page.goto(`${base}/?used=2`);
+  await page.waitForTimeout(800);
+  await button(label.start).click();
+  await page.waitForTimeout(600);
+  // Keep them all, so the round ends straight on the summary; the last button leaves the page as it is pressed
+  for (let i = 0; (await button(label.keep).count()) > 0 && i < 40; i++) {
+    await button(label.keep).click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(330);
+  }
+  await page.waitForTimeout(900);
+  await shot('done-out');
+  await button(label.out).click();
+  await page.waitForTimeout(500);
+  await shot('unlock');
+  // The preview has no store, so buying unlocks right away
+  await button(label.buy).click();
+  await page.waitForTimeout(500);
+  await shot('unlocked');
+  await button(label.keepSwiping).click();
+  await page.waitForTimeout(600);
+  if ((await button(label.keep).count()) === 0) problems.push('unlocked: Keep swiping did not start a round');
+
+  // Coming back on a day with no free rounds left
+  await page.goto(`${base}/?used=3`);
+  await shot('home-out');
+  await button(label.start).click();
+  await page.waitForTimeout(500);
+  if ((await button(label.buy).count()) === 0) problems.push('home-out: Start did not open the unlock screen');
   await context.close();
   return problems;
 }

@@ -22,6 +22,7 @@
 - **喜好照片預設不刪。** 不小心往左滑了也會先留著，要再點一下才會刪。
 - **空間照實算。** 手機上的照片和只在 iCloud 的分開計算，也會提醒你清空「最近刪除」後，空間才會真的空出來。
 - **中英雙語**，跟著手機的語言顯示。
+- **免費試用，一次買斷就不限次數。** 第一天可以免費滑 3 輪，之後每天 1 輪。一次買斷後不限輪數，沒有訂閱、沒有廣告。購買只透過 Apple 的 StoreKit，不經過我們或任何人的伺服器。
 
 ## 隱私
 
@@ -58,8 +59,8 @@ npm run typecheck
 App 可以在瀏覽器裡執行，相簿換成畫出來的風景圖，不用手機就能試每個畫面。不會讀取或刪除電腦裡的任何東西。
 
 ```bash
-npm run preview     # 在瀏覽器打開 App；網址加 ?access=none 或 ?access=limited 可以看權限畫面
-npm run screens     # 用英文和中文各滑一輪，檢查有沒有文字超出畫面
+npm run preview     # 在瀏覽器打開 App；網址加 ?access=none 或 ?access=limited 可以看權限畫面，加 ?used=3 可以從今天免費輪數已用完開始
+npm run screens     # 用英文和中文各滑一輪、走一次解鎖畫面，檢查有沒有文字超出畫面
 npm run screens -- --readme   # 順便重畫這份 README 最上面的圖
 ```
 
@@ -71,14 +72,13 @@ npm run screens -- --readme   # 順便重畫這份 README 最上面的圖
 | `src/session.ts` | 把規則接上相簿和畫面 |
 | `src/photos.ts` | 讀取和刪除照片 |
 | `src/strings.ts` | App 顯示的所有文字，兩種語言都在這裡 |
+| `src/iap.ts`、`src/purchase.ts` | 透過 StoreKit 一次買斷；瀏覽器預覽裡按購買會直接解鎖，不會扣款 |
 | `src/screens/`、`src/components/` | 介面 |
 | `tools/preview/` | 瀏覽器預覽和假的相簿 |
 
 ## 還沒做
 
 - 截圖、大影片、這個月的分組
-- 一次買斷的付費功能
-- App 自己的圖示
 
 ## 授權
 

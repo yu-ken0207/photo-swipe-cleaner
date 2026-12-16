@@ -15,6 +15,7 @@ import {
   swipe as swipeDeck,
   toDeleteOf,
   flip as flipDeck,
+  freeRoundsLeft,
   isKept as keptIn,
   undo as undoDeck,
   type Deck,
@@ -23,12 +24,13 @@ import {
   type Progress,
   type Space,
 } from './logic';
-import { loadSaved, today, writeSaved } from './progress';
+import { loadSaved, today, writeSaved, type Saved } from './progress';
+import { startPurchases } from './purchase';
 import { maybeAskReview } from './review';
 
 export { ROUND };
 
-export type Phase = 'home' | 'swipe' | 'pending' | 'done';
+export type Phase = 'home' | 'swipe' | 'pending' | 'done' | 'unlock';
 
 export type RoundResult = { saved: Space; deleted: number; kept: number; rescued: number; seconds: number; total: number };
 
@@ -44,12 +46,34 @@ export function useSession() {
   const [lastRound, setLastRound] = useState<RoundResult | null>(null);
   const [enterFrom, setEnterFrom] = useState<{ id: string; dir: Dir } | undefined>();
   const [deleting, setDeleting] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [roundsToday, setRoundsToday] = useState(0);
+  const [firstDay, setFirstDay] = useState(today());
+  const [day, setDay] = useState(today());
 
   const cursor = useRef<string | undefined>(undefined);
   const hasNext = useRef(true);
   const loading = useRef(false);
   const progress = useRef<Progress | null>(null);
   const roundStartedAt = useRef(Date.now());
+  const saved = useRef<Saved | null>(null);
+  const boughtThisLaunch = useRef(false);
+
+  /** Change some saved fields and write the file */
+  const persist = useCallback((patch: Partial<Saved>) => {
+    if (!saved.current) return;
+    saved.current = { ...saved.current, ...patch };
+    writeSaved(saved.current);
+  }, []);
+
+  const markUnlocked = useCallback(() => {
+    boughtThisLaunch.current = true;
+    setUnlocked(true);
+    persist({ unlocked: true });
+  }, [persist]);
+
+  // Ask the store at launch: brings back an earlier purchase, or one a parent approved later
+  useEffect(() => startPurchases(markUnlocked), [markUnlocked]);
 
   const loadMore = useCallback(async () => {
     if (loading.current || !hasNext.current) return;
@@ -68,19 +92,26 @@ export function useSession() {
 
   /** Read the saved progress and load from where swiping stopped */
   const reload = useCallback(async () => {
-    const saved = await loadSaved();
-    progress.current = saved.progress;
-    setSavedToday(saved.savedToday);
-    setRounds(saved.rounds);
+    const file = await loadSaved();
+    // The store may have answered before the file was read
+    saved.current = { ...file, unlocked: file.unlocked || boughtThisLaunch.current };
+    progress.current = file.progress;
+    setSavedToday(file.savedToday);
+    setRounds(file.rounds);
+    setRoundsToday(file.roundsToday);
+    setFirstDay(file.firstDay);
+    setDay(file.day);
+    setUnlocked(saved.current.unlocked);
+    if (saved.current.unlocked !== file.unlocked) writeSaved(saved.current);
     cursor.current = undefined;
     hasNext.current = true;
     setDeck(emptyDeck);
     setLoaded(false);
     const all = await countAll();
     setTotal(all);
-    if (saved.progress) {
-      const rest = await loadPage(undefined, saved.progress.afterTime, 1);
-      const seenTie = saved.progress.seenAtTime.length;
+    if (file.progress) {
+      const rest = await loadPage(undefined, file.progress.afterTime, 1);
+      const seenTie = file.progress.seenAtTime.length;
       setBase(Math.max(0, all - rest.total + seenTie));
     } else {
       setBase(0);
@@ -106,33 +137,46 @@ export function useSession() {
   const isKept = (id: string) => keptIn(deck, id, fav);
   const toDelete = toDeleteOf(deck, fav);
   const finished = loaded && deck.index >= deck.photos.length && !hasNext.current;
+  // The app may stay open past midnight: a new day starts with no rounds used
+  const usedToday = day === today() ? roundsToday : 0;
+  const freeLeft = freeRoundsLeft(firstDay, today(), usedToday);
+  const canStart = unlocked || freeLeft > 0;
 
   /** End of a round: save progress, work out the result, show the summary */
   const finishRound = useCallback(
-    (d: Deck, saved: Space, deleted: number) => {
+    (d: Deck, space: Space, deleted: number) => {
       const stats = roundStats(d, deleted, fav);
-      const today0 = addSpace(savedToday, saved);
+      const now = today();
+      const today0 = addSpace(day === now ? savedToday : noSpace, space);
       progress.current = progressAfter(d, progress.current);
       const rounds0 = rounds + 1;
-      writeSaved({ progress: progress.current, day: today(), savedToday: today0, rounds: rounds0 });
+      const roundsToday0 = usedToday + 1;
+      persist({ progress: progress.current, day: now, savedToday: today0, rounds: rounds0, roundsToday: roundsToday0 });
       setSavedToday(today0);
       setRounds(rounds0);
-      setLastRound({ ...stats, saved, seconds: Math.round((Date.now() - roundStartedAt.current) / 1000) });
+      setRoundsToday(roundsToday0);
+      setDay(now);
+      setLastRound({ ...stats, saved: space, seconds: Math.round((Date.now() - roundStartedAt.current) / 1000) });
       setDeck(d);
       setPhase('done');
       // Wait for the summary to appear so the prompt does not cover the animation
       setTimeout(() => maybeAskReview(rounds0), 1200);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [savedToday, rounds, metas],
+    [savedToday, rounds, metas, day, usedToday, persist],
   );
 
+  /** Out of free rounds and not unlocked: show the unlock screen instead */
   const startRound = useCallback(() => {
+    if (!canStart) {
+      setPhase('unlock');
+      return;
+    }
     setDeck((d) => resetRound(d));
     roundStartedAt.current = Date.now();
     setEnterFrom(undefined);
     setPhase('swipe');
-  }, []);
+  }, [canStart]);
 
   const goPending = useCallback(() => setPhase('pending'), []);
 
@@ -200,6 +244,10 @@ export function useSession() {
     lastRound,
     enterFrom,
     deleting,
+    unlocked,
+    freeLeft,
+    canStart,
+    markUnlocked,
     reload,
     startRound,
     goPending,

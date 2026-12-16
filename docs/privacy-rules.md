@@ -37,8 +37,9 @@ How to check:
 | react-native-svg | Icons | To check | | |
 | react-native-worklets | Animation thread | To check | | |
 | expo-store-review | The system rating prompt (calls the iOS feature only) | To check | | |
+| expo-iap | One-time unlock (StoreKit) | Only Apple's purchase service, handled by the system | 6.7.3 | Confirm with a packet capture |
 
-Add the StoreKit package here once payments are built.
+Payments use expo-iap, a thin wrapper around StoreKit with no third-party server.
 
 ## 3. Other rules
 

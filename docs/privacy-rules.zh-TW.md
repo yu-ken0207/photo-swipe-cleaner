@@ -37,8 +37,9 @@ PicCrush 要對使用者做到：**程式碼開源、一次買斷、沒有廣告
 | react-native-svg | 圖示 | 待查 | | |
 | react-native-worklets | 動畫執行緒 | 待查 | | |
 | expo-store-review | 跳出系統評分視窗（只呼叫 iOS 內建功能） | 待查 | | |
+| expo-iap | 一次買斷（StoreKit） | 只連 Apple 的購買服務，由系統處理 | 6.7.3 | 待抓封包確認 |
 
-收費功能做好後，把 StoreKit 用的套件也加進來。
+收費用 expo-iap（只是 StoreKit 的包裝，不經過第三方伺服器）。
 
 ## 3. 其他
 

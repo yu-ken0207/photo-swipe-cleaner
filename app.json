@@ -29,7 +29,8 @@
     },
     "plugins": [
       "expo-image",
-      "expo-localization"
+      "expo-localization",
+      "expo-iap"
     ],
     "locales": {
       "zh-Hant": "./locales/zh-Hant.json"

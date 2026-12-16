@@ -144,3 +144,13 @@ export const REVIEW_AT_ROUND = 3;
 export function shouldAskReview(roundsDone: number): boolean {
   return roundsDone === REVIEW_AT_ROUND;
 }
+
+/** Free rounds a day before the one-time unlock: more on the first day so people can see what it does */
+export const FREE_ROUNDS_FIRST_DAY = 3;
+export const FREE_ROUNDS_PER_DAY = 1;
+
+/** Free rounds left today. Only finished rounds count; a round given up halfway is not saved and does not count */
+export function freeRoundsLeft(firstDay: string, day: string, roundsToday: number): number {
+  const allowed = firstDay === day ? FREE_ROUNDS_FIRST_DAY : FREE_ROUNDS_PER_DAY;
+  return Math.max(0, allowed - roundsToday);
+}

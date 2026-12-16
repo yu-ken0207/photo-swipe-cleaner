@@ -11,6 +11,7 @@ import { Home } from './src/screens/Home';
 import { Swipe } from './src/screens/Swipe';
 import { Pending } from './src/screens/Pending';
 import { Done } from './src/screens/Done';
+import { Unlock } from './src/screens/Unlock';
 import { Chunky } from './src/components/Chunky';
 
 export default function App() {
@@ -83,6 +84,8 @@ function Main() {
       return <Pending s={s} />;
     case 'done':
       return <Done s={s} />;
+    case 'unlock':
+      return <Unlock s={s} />;
     default:
       return <Home s={s} access={access} onPickMore={pickMore} />;
   }

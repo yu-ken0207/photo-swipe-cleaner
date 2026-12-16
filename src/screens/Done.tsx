@@ -53,6 +53,18 @@ export function Done({ s }: { s: Session }) {
         <View style={[styles.next, { backgroundColor: C.lime }]}>
           <Text style={styles.nextTitle}>{t.allDone}</Text>
         </View>
+      ) : !s.canStart ? (
+        <Chunky label={t.outTitle} onPress={() => s.setPhase('unlock')} color={C.yellow} shadow={5} style={styles.next}>
+          <View style={styles.nextRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.nextTitle}>{t.outTitle}</Text>
+              <Text style={styles.nextSub}>{t.outSub}</Text>
+            </View>
+            <View style={styles.go}>
+              <Icon name="chev" size={20} color={C.yellow} stroke={3} />
+            </View>
+          </View>
+        </Chunky>
       ) : (
         <Chunky label={t.nextRoundButton} onPress={s.startRound} color={C.sky} shadow={5} style={styles.next}>
           <View style={styles.nextRow}>

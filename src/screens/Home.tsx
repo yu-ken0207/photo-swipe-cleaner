@@ -56,6 +56,7 @@ export function Home({ s, access, onPickMore }: Props) {
               <Text style={styles.cMeta}>
                 {s.loaded ? t.homeProgress(s.index, s.total) : t.readingLibrary}
               </Text>
+              {!s.unlocked && <Text style={[styles.cMeta, styles.cFree]}>{t.freeLeft(s.freeLeft)}</Text>}
             </View>
             <View style={styles.cGo}>
               <Icon name="chev" size={20} color={C.yellow} stroke={3} />
@@ -69,6 +70,12 @@ export function Home({ s, access, onPickMore }: Props) {
       <Group icon="shot" tint={C.peach} title={t.screenshots} sub={t.comingLater} />
       <Group icon="video" tint={C.sky} title={t.largeVideos} sub={t.comingLater} />
       <Group icon="cal" tint={C.lime} title={t.thisMonth} sub={t.comingLater} />
+
+      {!s.unlocked && (
+        <Pressable onPress={() => s.setPhase('unlock')} accessibilityRole="button" hitSlop={10} style={styles.restore}>
+          <Text style={styles.restoreText}>{t.restore}</Text>
+        </Pressable>
+      )}
     </ScrollView>
   );
 }
@@ -104,6 +111,9 @@ const styles = StyleSheet.create({
   bar: { height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, overflow: 'hidden' },
   barFill: { height: '100%', backgroundColor: C.mint },
   cMeta: { color: C.sub, fontSize: 13, marginTop: 8, fontWeight: '600' },
+  cFree: { marginTop: 2, color: C.brown, fontWeight: '800' },
+  restore: { alignSelf: 'center', paddingVertical: 10, marginTop: 6 },
+  restoreText: { color: C.brown, fontSize: 14, fontWeight: '800' },
   cGo: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   sec: { color: C.brown, fontSize: 14, fontWeight: '800', marginBottom: 10, marginLeft: 4 },
   grp: {

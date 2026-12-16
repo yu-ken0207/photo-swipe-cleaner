@@ -1,6 +1,14 @@
 // A fake file system for the browser preview. Photo sizes are made up from the photo's number,
 // and progress is not saved, so every page load starts from the beginning.
+// Add ?used=N to the address to start as if N free rounds were already finished today (?used=3 uses them all up).
 export const Paths = { document: 'preview' };
+
+const used = Number(new URLSearchParams(globalThis.location?.search ?? '').get('used') ?? 0);
+const day = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+const seeded = () => JSON.stringify({ progress: null, day: day(), savedToday: { phone: 0, cloud: 0 }, rounds: used, roundsToday: used, firstDay: day() });
 
 export class File {
   constructor(parent, name) {
@@ -9,10 +17,10 @@ export class File {
     this.size = (2 + ((n * 7) % 9)) * 1300000;
   }
   get exists() {
-    return false;
+    return used > 0 && this.path === 'progress.json';
   }
   async text() {
-    return '';
+    return this.exists ? seeded() : '';
   }
   async write() {}
 }
