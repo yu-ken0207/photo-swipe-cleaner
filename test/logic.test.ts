@@ -18,6 +18,9 @@ import {
   noFavorite,
   shouldAskReview,
   undo,
+  groupQuery,
+  monthStart,
+  groupLocked,
   type Deck,
 } from '../src/logic';
 import type { Photo } from '../src/photos';
@@ -224,5 +227,42 @@ describe('free photos', () => {
     let d = deckOf(40);
     for (let i = 0; i < 4; i++) d = swipe(d, 1, true, 5)!.deck;
     expect(swipe(d, 1, true, 5)!.roundOver).toBe(true);
+  });
+});
+
+describe('groups', () => {
+  const now = new Date(2026, 11, 17, 15, 30);
+
+  test('all photos: oldest first, photos and videos', () => {
+    expect(groupQuery('all', now)).toEqual({ mediaType: ['photo', 'video'], sortBy: ['creationTime', true] });
+  });
+
+  test('screenshots: only screenshots, oldest first', () => {
+    const q = groupQuery('screenshots', now);
+    expect(q.mediaType).toEqual(['photo']);
+    expect(q.mediaSubtypes).toBe('screenshot');
+    expect(q.sortBy).toEqual(['creationTime', true]);
+  });
+
+  test('videos: only videos, longest first', () => {
+    expect(groupQuery('videos', now)).toEqual({ mediaType: ['video'], sortBy: ['duration', false] });
+  });
+
+  test('this month: from the first of the month, newest first', () => {
+    const q = groupQuery('month', now);
+    expect(q.createdAfter).toBe(new Date(2026, 11, 1).getTime());
+    expect(q.sortBy).toEqual(['creationTime', false]);
+  });
+
+  test('month start in January', () => {
+    expect(monthStart(new Date(2027, 0, 31, 23, 59))).toBe(new Date(2027, 0, 1).getTime());
+  });
+
+  test('only all photos is free', () => {
+    expect(groupLocked('all', false)).toBe(false);
+    expect(groupLocked('screenshots', false)).toBe(true);
+    expect(groupLocked('videos', false)).toBe(true);
+    expect(groupLocked('month', false)).toBe(true);
+    expect(groupLocked('month', true)).toBe(false);
   });
 });

@@ -31,8 +31,9 @@ describe('text', () => {
       cardLabel: ['Dec 5, 2026', 'live', true],
       cellLabel: [true, true],
       homeProgress: [1, 2],
-      swipeProgress: [1, 30, 1, 2],
+      swipeProgress: [1, 30, 'All photos', 1, 2],
       roundSummary: [1, 30],
+      nextRoundTitle: ['Screenshots', 30],
     };
     for (const [key, value] of Object.entries(en)) {
       const text = typeof value === 'function' ? (value as (...a: unknown[]) => string)(...(args[key as keyof typeof en] ?? [3])) : value;

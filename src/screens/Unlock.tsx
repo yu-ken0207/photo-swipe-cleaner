@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
@@ -13,6 +13,8 @@ import type { Session } from '../session';
 /** The one-time unlock. Fits on one screen with no scrolling */
 export function Unlock({ s }: { s: Session }) {
   const insets = useSafeAreaInsets();
+  // Small phones (iPhone SE): tighter spacing so the page still fits without scrolling
+  const small = useWindowDimensions().height < 700;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [detail, setDetail] = useState('');
@@ -38,18 +40,18 @@ export function Unlock({ s }: { s: Session }) {
       </Chunky>
 
       <View style={styles.middle}>
-        <Image source={require('../../assets/icon.png')} style={styles.icon} contentFit="cover" accessibilityIgnoresInvertColors />
-        <Text style={styles.title}>{s.unlocked ? t.unlockedTitle : t.unlockTitle}</Text>
-        <Text style={styles.body}>{s.unlocked ? t.unlockedBody : t.unlockBody}</Text>
+        <Image source={require('../../assets/icon.png')} style={[styles.icon, small && styles.iconSmall]} contentFit="cover" accessibilityIgnoresInvertColors />
+        <Text style={[styles.title, small && styles.titleSmall]}>{s.unlocked ? t.unlockedTitle : t.unlockTitle}</Text>
+        <Text style={[styles.body, small && styles.bodySmall]}>{s.unlocked ? t.unlockedBody : t.unlockBody}</Text>
 
         {!s.unlocked && (
           <View style={styles.card}>
             {t.unlockPoints.map((x, i) => (
-              <View key={x} style={[styles.point, i > 0 && styles.pointLine]}>
+              <View key={x} style={[styles.point, small && styles.pointSmall, i > 0 && styles.pointLine]}>
                 <View style={styles.tick}>
                   <Icon name="check" size={14} color={C.white} stroke={3.2} />
                 </View>
-                <Text style={styles.pointText}>{x}</Text>
+                <Text style={[styles.pointText, small && styles.pointTextSmall]}>{x}</Text>
               </View>
             ))}
           </View>
@@ -89,13 +91,18 @@ const styles = StyleSheet.create({
   close: { width: 40, height: 40, borderRadius: 20 },
   middle: { flex: 1, justifyContent: 'center' },
   icon: { width: 96, height: 96, borderRadius: 22, borderWidth: BORDER, borderColor: C.ink, alignSelf: 'center', marginBottom: 20, transform: [{ rotate: '-5deg' }] },
+  iconSmall: { width: 60, height: 60, borderRadius: 14, marginBottom: 10 },
   title: { color: C.ink, fontSize: 30, fontWeight: '900', textAlign: 'center' },
+  titleSmall: { fontSize: 24 },
   body: { color: C.sub, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 8, marginBottom: 24, paddingHorizontal: 6 },
+  bodySmall: { fontSize: 14, lineHeight: 19, marginTop: 4, marginBottom: 14 },
   card: { backgroundColor: C.white, borderWidth: BORDER, borderColor: C.ink, borderRadius: 20, paddingHorizontal: 16, ...hardShadow(4) },
   point: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  pointSmall: { paddingVertical: 9 },
   pointLine: { borderTopWidth: 1.5, borderTopColor: C.line },
   tick: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.mint, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   pointText: { color: C.ink, fontSize: 16, fontWeight: '800', flex: 1 },
+  pointTextSmall: { fontSize: 14 },
   cta: { height: 60, borderRadius: 20, alignSelf: 'stretch' },
   ctaText: { color: C.ink, fontSize: 18, fontWeight: '900' },
   links: { alignItems: 'center', paddingTop: 16, paddingBottom: 6 },

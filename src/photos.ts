@@ -1,5 +1,6 @@
 import * as ML from 'expo-media-library/legacy';
 import { File } from 'expo-file-system';
+import { groupQuery, type Group } from './logic';
 
 export type Photo = {
   id: string;
@@ -50,14 +51,19 @@ export function onLibraryChange(fn: () => void): () => void {
   return () => sub.remove();
 }
 
-/** Oldest photos first */
-export async function loadPage(after?: string, first = 60): Promise<Page> {
-  const r = await ML.getAssetsAsync({
-    first,
-    after,
-    mediaType: [ML.MediaType.photo, ML.MediaType.video],
-    sortBy: [[ML.SortBy.creationTime, true]],
-  });
+function options(g: Group): ML.AssetsOptions {
+  const q = groupQuery(g, new Date());
+  return {
+    mediaType: q.mediaType,
+    mediaSubtypes: q.mediaSubtypes,
+    createdAfter: q.createdAfter,
+    sortBy: [q.sortBy],
+  };
+}
+
+/** One page of a group, in the order it is swiped */
+export async function loadPage(g: Group, after?: string, first = 60): Promise<Page> {
+  const r = await ML.getAssetsAsync({ ...options(g), first, after });
   return {
     items: r.assets.map((a) => ({
       id: a.id,
@@ -75,9 +81,9 @@ export async function loadPage(after?: string, first = 60): Promise<Page> {
   };
 }
 
-/** Number of photos and videos in the library */
-export async function countAll(): Promise<number> {
-  const r = await ML.getAssetsAsync({ first: 1, mediaType: [ML.MediaType.photo, ML.MediaType.video] });
+/** Number of photos and videos in a group */
+export async function countGroup(g: Group): Promise<number> {
+  const r = await ML.getAssetsAsync({ ...options(g), first: 1 });
   return r.totalCount;
 }
 

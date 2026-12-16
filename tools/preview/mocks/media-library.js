@@ -1,5 +1,6 @@
-// A fake photo library for the browser preview: 8,420 drawn landscapes, one a day from March 2021.
-// Every 7th is a 32-second video, every 5th a Live Photo, every 6th a favorite, and every 4th is only in iCloud.
+// A fake photo library for the browser preview: 8,420 drawn landscapes, one a day, the newest from today.
+// Every 7th is a video (10 s to 5 min), every 9th a screenshot, every 5th a Live Photo, every 6th a favorite,
+// and every 4th is only in iCloud.
 // Add ?access=none or ?access=limited to the address to see the other permission screens.
 // Add ?photos=N to show real pictures from /store-photos/01.jpg to N.jpg instead (used for store screenshots).
 // Limited shares the 8 newest of the first 20 photos; the picker then adds the 12 older ones and reports a change,
@@ -9,9 +10,9 @@ const access = params.get('access');
 const storePhotos = Number(params.get('photos')) || 0;
 let first = access === 'limited' ? 12 : 0; // index of the first photo shared
 let TOTAL = access === 'limited' ? 20 : 8420;
-const listeners = new Set();
-const START = Date.UTC(2021, 2, 2);
 const DAY = 86400000;
+const START = Date.now() - (TOTAL - 1) * DAY; // the newest is from today, so "this month" has photos
+const listeners = new Set();
 
 const PALETTES = [
   ['#78BEEB', '#FAE1BE', '#467A5A'],
@@ -40,17 +41,24 @@ function picture(i) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+const assets = new Map(); // built once each: drawing thousands of pictures on every page read is slow
+
 function asset(i) {
+  if (!assets.has(i)) assets.set(i, makeAsset(i));
+  return assets.get(i);
+}
+
+function makeAsset(i) {
   const video = i % 7 === 3;
   return {
     id: `p${i}`,
     uri: storePhotos ? `/store-photos/${String((i % storePhotos) + 1).padStart(2, '0')}.jpg` : picture(i % 24),
     mediaType: video ? 'video' : 'photo',
-    mediaSubtypes: i % 5 === 1 ? ['livePhoto'] : [],
+    mediaSubtypes: i % 5 === 1 ? ['livePhoto'] : !video && i % 9 === 4 ? ['screenshot'] : [],
     width: 3000,
     height: 4000,
     creationTime: START + i * DAY,
-    duration: video ? 32 : 0,
+    duration: video ? 10 + ((i * 37) % 290) : 0,
   };
 }
 
@@ -76,14 +84,31 @@ export function addListener(fn) {
   return { remove: () => listeners.delete(fn) };
 }
 
-export async function getAssetsAsync({ first: take = 20, after }) {
-  const start = after ? Number(after) : first;
-  const count = Math.max(0, Math.min(take, TOTAL - start));
+// The photos shared, filtered and sorted like PhotoKit would; the cursor is a position in this list
+function query({ mediaType = ['photo'], mediaSubtypes, createdAfter, sortBy = [] }) {
+  const types = [mediaType].flat();
+  const subtypes = mediaSubtypes ? [mediaSubtypes].flat() : [];
+  const list = [];
+  for (let i = first; i < TOTAL; i++) {
+    const a = asset(i);
+    if (!types.includes(a.mediaType)) continue;
+    if (subtypes.length && !subtypes.every((x) => a.mediaSubtypes.includes(x))) continue;
+    if (createdAfter && a.creationTime < Number(createdAfter)) continue;
+    list.push(a);
+  }
+  const [key = 'creationTime', ascending = false] = [sortBy].flat(1)[0] ?? [];
+  return list.sort((a, b) => (a[key] - b[key]) * (ascending ? 1 : -1));
+}
+
+export async function getAssetsAsync({ first: take = 20, after, ...options }) {
+  const list = query(options);
+  const start = after ? Number(after) : 0;
+  const assets = list.slice(start, start + take);
   return {
-    assets: Array.from({ length: count }, (_, k) => asset(start + k)),
-    endCursor: String(start + count),
-    hasNextPage: start + count < TOTAL,
-    totalCount: TOTAL - first,
+    assets,
+    endCursor: String(start + assets.length),
+    hasNextPage: start + assets.length < list.length,
+    totalCount: list.length,
   };
 }
 

@@ -64,10 +64,9 @@ export function Home({ s, access, onPickMore }: Props) {
       )}
 
       <Text style={styles.sec}>{t.groups}</Text>
-      <Group icon="all" tint={C.lilac} title={t.allPhotos} sub={t.itemCount(s.total)} active />
-      <Group icon="shot" tint={C.peach} title={t.screenshots} sub={t.comingLater} />
-      <Group icon="video" tint={C.sky} title={t.largeVideos} sub={t.comingLater} />
-      <Group icon="cal" tint={C.lime} title={t.thisMonth} sub={t.comingLater} />
+      <Group icon="shot" tint={C.peach} title={t.screenshots} count={s.counts.screenshots} locked={!s.unlocked} onPress={() => s.openGroup('screenshots')} />
+      <Group icon="video" tint={C.sky} title={t.largeVideos} count={s.counts.videos} locked={!s.unlocked} onPress={() => s.openGroup('videos')} />
+      <Group icon="cal" tint={C.lime} title={t.thisMonth} count={s.counts.month} locked={!s.unlocked} onPress={() => s.openGroup('month')} />
 
       <View style={styles.footer}>
         <Pressable onPress={() => s.setPhase('privacy')} accessibilityRole="button" hitSlop={10}>
@@ -83,17 +82,27 @@ export function Home({ s, access, onPickMore }: Props) {
   );
 }
 
-function Group({ icon, tint, title, sub, active }: { icon: IconName; tint: string; title: string; sub: string; active?: boolean }) {
+type GroupProps = { icon: IconName; tint: string; title: string; count: number; locked: boolean; onPress: () => void };
+
+function Group({ icon, tint, title, count, locked, onPress }: GroupProps) {
+  const empty = count === 0 && !locked;
   return (
-    <View style={[styles.grp, !active && styles.grpOff]}>
+    <Pressable
+      onPress={onPress}
+      disabled={empty}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}${t.separator}${locked ? t.lockedSub : t.itemCount(count)}`}
+      style={({ pressed }) => [styles.grp, empty && styles.grpOff, pressed && styles.grpPressed]}
+    >
       <View style={[styles.gi, { backgroundColor: tint }]}>
         <Icon name={icon} size={22} color={C.ink} stroke={2} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.gt}>{title}</Text>
-        <Text style={styles.gs}>{sub}</Text>
+        <Text style={styles.gs}>{locked ? t.lockedSub : t.itemCount(count)}</Text>
       </View>
-    </View>
+      <Icon name={locked ? 'lock' : 'chev'} size={20} color={C.sub} stroke={2.4} />
+    </Pressable>
   );
 }
 
@@ -133,6 +142,7 @@ const styles = StyleSheet.create({
     ...hardShadow(3),
   },
   grpOff: { opacity: 0.45 },
+  grpPressed: { transform: [{ translateX: 2 }, { translateY: 2 }], shadowOffset: { width: 1, height: 1 } },
   gi: { width: 42, height: 42, borderRadius: 12, borderWidth: 2, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   gt: { color: C.ink, fontSize: 17, fontWeight: '800' },
   gs: { color: C.sub, fontSize: 13, marginTop: 1 },

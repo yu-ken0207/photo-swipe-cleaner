@@ -161,3 +161,39 @@ export function freeLeftToday(firstDay: string, day: string, swipedToday: number
 export function roundSize(unlocked: boolean, freeLeft: number): number {
   return unlocked ? ROUND : Math.min(ROUND, freeLeft);
 }
+
+// ---- Groups ----
+// All photos is free with the daily limit; the other groups come with the unlock.
+
+export type Group = 'all' | 'screenshots' | 'videos' | 'month';
+export const GROUPS: readonly Group[] = ['all', 'screenshots', 'videos', 'month'];
+
+/** What to ask the photo library for, in the order the group is swiped */
+export type GroupQuery = {
+  mediaType: ('photo' | 'video')[];
+  mediaSubtypes?: 'screenshot';
+  createdAfter?: number;
+  sortBy: ['creationTime' | 'duration', boolean]; // true is ascending
+};
+
+/** Start of the month `now` is in, in local time */
+export function monthStart(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+}
+
+export function groupQuery(g: Group, now: Date): GroupQuery {
+  switch (g) {
+    case 'screenshots': // the oldest are the most likely to be done with
+      return { mediaType: ['photo'], mediaSubtypes: 'screenshot', sortBy: ['creationTime', true] };
+    case 'videos': // the longest take the most space
+      return { mediaType: ['video'], sortBy: ['duration', false] };
+    case 'month': // just back from a trip or an event: start with the newest
+      return { mediaType: ['photo', 'video'], createdAfter: monthStart(now), sortBy: ['creationTime', false] };
+    default:
+      return { mediaType: ['photo', 'video'], sortBy: ['creationTime', true] };
+  }
+}
+
+export function groupLocked(g: Group, unlocked: boolean): boolean {
+  return g !== 'all' && !unlocked;
+}

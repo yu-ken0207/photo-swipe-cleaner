@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
 import { formatBytes, splitBytes } from '../format';
-import { t } from '../i18n';
+import { groupName, t } from '../i18n';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
 import { FinishedCard } from '../components/FinishedCard';
@@ -52,7 +52,7 @@ export function Done({ s, access, onPickMore }: { s: Session; access: Access; on
       </View>
 
       {s.finished ? (
-        <FinishedCard limited={access === 'limited'} total={s.total} onPickMore={onPickMore} />
+        <FinishedCard group={s.group} limited={access === 'limited'} total={s.total} onPickMore={onPickMore} />
       ) : !s.canStart ? (
         <Chunky label={t.outTitle} onPress={() => s.setPhase('unlock')} color={C.yellow} shadow={5} style={styles.next}>
           <View style={styles.nextRow}>
@@ -71,7 +71,7 @@ export function Done({ s, access, onPickMore }: { s: Session; access: Access; on
             {s.current && <Image source={{ uri: s.current.uri }} style={styles.nextImg} contentFit="cover" />}
             <View style={{ flex: 1 }}>
               <Text style={styles.nextSmall}>{t.nextRound}</Text>
-              <Text style={styles.nextTitle}>{t.nextRoundTitle(Math.min(s.nextSize, Math.max(0, s.total - s.index)))}</Text>
+              <Text style={styles.nextTitle}>{t.nextRoundTitle(groupName(s.group), Math.min(s.nextSize, Math.max(0, s.total - s.index)))}</Text>
               <Text style={styles.nextSub}>{t.remaining(Math.max(0, s.total - s.index))}</Text>
             </View>
             <View style={styles.go}>

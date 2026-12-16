@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { countAll, deletePhotos, getMeta, loadPage, onLibraryChange, type Meta } from './photos';
+import { countGroup, deletePhotos, getMeta, loadPage, onLibraryChange, type Meta } from './photos';
 import {
   ROUND,
   addSpace,
@@ -19,6 +19,9 @@ import {
   roundSize,
   isKept as keptIn,
   undo as undoDeck,
+  groupLocked,
+  GROUPS,
+  type Group,
   type Deck,
   type Dir,
   type IsFavorite,
@@ -51,6 +54,8 @@ export function useSession() {
   const [size, setSize] = useState(ROUND); // size of the round being swiped
   const [firstDay, setFirstDay] = useState(today());
   const [day, setDay] = useState(today());
+  const [group, setGroup] = useState<Group>('all');
+  const [counts, setCounts] = useState<Record<Group, number>>({ all: 0, screenshots: 0, videos: 0, month: 0 });
 
   const cursor = useRef<string | undefined>(undefined);
   const hasNext = useRef(true);
@@ -61,6 +66,7 @@ export function useSession() {
   const roundStartedAt = useRef(Date.now());
   const saved = useRef<Saved | null>(null);
   const boughtThisLaunch = useRef(false);
+  const groupRef = useRef<Group>('all');
 
   /** Change some saved fields and write the file */
   const persist = useCallback((patch: Partial<Saved>) => {
@@ -86,11 +92,14 @@ export function useSession() {
       // Skip over pages that were all swiped before, so a long run of seen photos does not end the list
       let items: typeof deck.photos = [];
       do {
-        const page = await loadPage(cursor.current, seenSet.current.size ? 200 : 60);
+        const page = await loadPage(groupRef.current, cursor.current, seenSet.current.size ? 200 : 60);
         if (gen !== generation.current) return; // a reload started meanwhile; it reads the list again
         cursor.current = page.cursor;
         hasNext.current = page.hasNext;
         items = dropSeen(page.items, seenSet.current);
+        // In a group, photos swiped before are only known as they come up; count them as done
+        const dropped = page.items.length - items.length;
+        if (groupRef.current !== 'all' && dropped > 0) setBase((b) => b + dropped);
       } while (items.length === 0 && hasNext.current);
       setDeck((d) => ({ ...d, photos: [...d.photos, ...items] }));
     } finally {
@@ -101,7 +110,7 @@ export function useSession() {
     }
   }, []);
 
-  /** Read the saved progress and load the photos not swiped yet */
+  /** Read the saved progress and load the photos of the current group not swiped yet */
   const reload = useCallback(async () => {
     const gen = ++generation.current;
     loading.current = false;
@@ -122,11 +131,14 @@ export function useSession() {
     hasNext.current = true;
     setDeck(emptyDeck);
     setLoaded(false);
-    const all = await countAll();
+    const n = await Promise.all(GROUPS.map(countGroup));
     if (gen !== generation.current) return;
-    setTotal(all);
-    // Close enough for the progress bar: a photo removed from a limited selection may still be counted
-    setBase(Math.min(file.seen.length, all));
+    const byGroup = Object.fromEntries(GROUPS.map((g, i) => [g, n[i]])) as Record<Group, number>;
+    setCounts(byGroup);
+    setTotal(byGroup[groupRef.current]);
+    // Close enough for the progress bar: a photo removed from a limited selection may still be counted.
+    // A group starts at 0 and counts swiped photos as it skips them.
+    setBase(groupRef.current === 'all' ? Math.min(file.seen.length, byGroup.all) : 0);
     await loadMore();
   }, [loadMore]);
 
@@ -203,6 +215,33 @@ export function useSession() {
     setPhase('swipe');
   }, [canStart, nextSize]);
 
+  /** Open a group from home and start swiping it; groups other than All photos need the unlock */
+  const openGroup = useCallback(
+    async (g: Group) => {
+      if (groupLocked(g, unlocked)) {
+        setPhase('unlock');
+        return;
+      }
+      groupRef.current = g;
+      setGroup(g);
+      setPhase('swipe');
+      await reload();
+      setSize(roundSize(unlocked, freeLeft));
+      setDeck((d) => resetRound(d));
+      roundStartedAt.current = Date.now();
+      setEnterFrom(undefined);
+    },
+    [unlocked, freeLeft, reload],
+  );
+
+  // Home always shows All photos: coming back from a group goes back to it
+  useEffect(() => {
+    if (phase !== 'home' || groupRef.current === 'all') return;
+    groupRef.current = 'all';
+    setGroup('all');
+    reload();
+  }, [phase, reload]);
+
   const goPending = useCallback(() => setPhase('pending'), []);
 
   const swiped = useCallback(
@@ -241,6 +280,7 @@ export function useSession() {
     const stats = roundStats(deck, toDelete.length, fav);
     const after = removePhotos(deck, new Set(toDelete.map((p) => p.id)));
     setTotal((t) => t - toDelete.length);
+    setCounts((c) => ({ ...c, all: Math.max(0, c.all - toDelete.length) }));
     // removePhotos drops deleted photos from history, so the stats use the history from before
     finishRound({ ...after, history: deck.history, flipped: deck.flipped }, saved, stats.deleted, new Set(toDelete.map((p) => p.id)));
     setDeck(after);
@@ -250,6 +290,9 @@ export function useSession() {
   return {
     phase,
     setPhase,
+    group,
+    counts,
+    openGroup,
     total,
     loaded,
     index: base + deck.index,

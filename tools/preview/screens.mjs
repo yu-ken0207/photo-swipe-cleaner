@@ -26,8 +26,8 @@ const RUNS = [
   { name: 'zh-393', locale: 'zh-TW', width: 393, height: 852 },
 ];
 const LABELS = {
-  'en-US': { nextRound: 'Start the next round', privacy: 'Privacy', addPhotos: 'Add more photos', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, out: "Today's free photos are done", buy: /^Unlock/, keepSwiping: 'Keep swiping' },
-  'zh-TW': { nextRound: '繼續下一輪', privacy: '隱私', addPhotos: '加入更多照片', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, out: '今天的免費張數用完了', buy: /^一次買斷/, keepSwiping: '繼續整理' },
+  'en-US': { nextRound: 'Start the next round', privacy: 'Privacy', addPhotos: 'Add more photos', start: 'Start', del: 'Delete', keep: 'Keep', confirm: /^Delete \d+/, out: "Today's free photos are done", buy: /^Unlock/, keepSwiping: 'Keep swiping', screenshots: /^Screenshots · /, home: 'Back to home' },
+  'zh-TW': { nextRound: '繼續下一輪', privacy: '隱私', addPhotos: '加入更多照片', start: '開始整理', del: '刪除', keep: '留下', confirm: /^刪除 \d+ 張/, out: '今天的免費張數用完了', buy: /^一次買斷/, keepSwiping: '繼續整理', screenshots: /^截圖・/, home: '回首頁' },
 };
 const README_SCREENS = ['home', 'swipe', 'pending', 'done'];
 
@@ -119,6 +119,12 @@ async function play(browser, base, run) {
   }
   await page.goto(base);
   await shot('home');
+  // Groups come with the unlock: a free user gets the unlock screen
+  await button(label.screenshots).click();
+  await page.waitForTimeout(400);
+  if ((await button(label.buy).count()) === 0) problems.push('home: a locked group did not open the unlock screen');
+  await button(/^(Close|關閉)$/).click();
+  await page.waitForTimeout(400);
   await button(label.privacy).click();
   await page.waitForTimeout(400);
   await shot('privacy');
@@ -172,6 +178,18 @@ async function play(browser, base, run) {
   await button(label.keepSwiping).click();
   await page.waitForTimeout(600);
   if ((await button(label.keep).count()) === 0) problems.push('unlocked: Keep swiping did not start a round');
+
+  // Unlocked: the screenshots group shows only screenshots (every 9th fake photo), oldest first
+  await button(label.home).click();
+  await page.waitForTimeout(800);
+  await shot('home-unlocked');
+  await button(label.screenshots).click();
+  await page.waitForTimeout(1200);
+  await shot('group');
+  const card = await page.evaluate(() => document.body.innerText);
+  if ((await button(label.keep).count()) === 0) problems.push(`group: no photos to swipe (${card.slice(0, 80)})`);
+  await button(label.home).click();
+  await page.waitForTimeout(800);
 
   // Coming back on a day with no free rounds left
   await page.goto(`${base}/?used=3`);

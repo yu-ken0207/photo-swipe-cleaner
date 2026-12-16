@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BORDER, C, hardShadow } from '../theme';
-import { t } from '../i18n';
+import { groupName, t } from '../i18n';
 import { Deck, type DeckHandle } from '../components/Deck';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
@@ -35,7 +35,7 @@ export function Swipe({ s }: { s: Session }) {
             <View style={[styles.barFill, { width: `${(s.roundDone / s.roundSize) * 100}%` }]} />
           </View>
           <Text style={styles.progText}>
-            {t.swipeProgress(s.roundDone, s.roundSize, s.index, s.total)}
+            {t.swipeProgress(s.roundDone, s.roundSize, groupName(s.group), s.index, s.total)}
           </Text>
         </View>
         <Pressable
