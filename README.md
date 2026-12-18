@@ -4,13 +4,17 @@
 
 Clean up your iPhone photos one swipe at a time: left to delete, right to keep. Nothing is deleted until you confirm.
 
-![Four screens of PicCrush: home, swiping a photo left, the photos to delete, and the summary of a round](docs/screens.png)
-
-<sub>The real interface, run in a browser with drawn sample pictures.</sub>
-
 <a href="https://apps.apple.com/app/id6848004601"><img src="docs/app-store-badge.svg" alt="Download on the App Store" height="48"></a>
 
 Free, with a one-time unlock.
+
+<p align="center"><img src="docs/demo.gif" alt="PicCrush in use: swiping photos left to delete and right to keep, confirming, and seeing the space freed" width="320"></p>
+
+<p align="center"><a href="docs/demo-en.mp4">Watch the 40-second demo</a> (<a href="docs/demo-zh.mp4">Traditional Chinese</a>)</p>
+
+![Four screens of PicCrush: home, swiping a photo left, the photos to delete, and the summary of a round](docs/screens.png)
+
+<sub>The real interface, run in a browser with drawn sample pictures.</sub>
 
 ## How it works
 
@@ -66,6 +70,7 @@ npm run preview     # open the app in a browser; add ?access=none or ?access=lim
 npm run screens     # play a round in English and Chinese, then the unlock screens, and check that no text runs past the edge of the screen
 npm run screens -- --readme   # also redraw the pictures at the top of this README
 npm run store-shots -- --photos DIR   # App Store screenshots (1320 x 2868) with your own pictures 01.jpg, 02.jpg... in place of the drawn ones
+npm run demo -- --photos DIR          # record the demo, then python3 tools/preview/demo-compose.py makes docs/demo.gif and the full videos (needs ffmpeg, rsvg-convert)
 ```
 
 `npm run screens` uses Chrome, or the Chromium that Playwright expects. To use another browser, add `--browser /path/to/chrome`.

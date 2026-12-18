@@ -4,13 +4,17 @@
 
 一張一張滑，整理 iPhone 裡的照片：往左刪除，往右留下。確認之前，什麼都不會刪。
 
-![照片速配的四個畫面：首頁、往左滑一張照片、待刪除、一輪的結算](docs/screens.zh-TW.png)
-
-<sub>實際的介面，在瀏覽器裡執行，照片是畫出來的範例圖。</sub>
-
 <a href="https://apps.apple.com/tw/app/id6848004601"><img src="docs/app-store-badge.svg" alt="在 App Store 下載" height="48"></a>
 
 免費，可一次買斷解鎖。
+
+<p align="center"><img src="docs/demo.gif" alt="照片速配實際操作：往左滑刪除、往右滑留下，確認後刪除，看到省下多少空間" width="320"></p>
+
+<p align="center"><a href="docs/demo-zh.mp4">看 40 秒完整示範影片</a>（<a href="docs/demo-en.mp4">英文版</a>）</p>
+
+![照片速配的四個畫面：首頁、往左滑一張照片、待刪除、一輪的結算](docs/screens.zh-TW.png)
+
+<sub>實際的介面，在瀏覽器裡執行，照片是畫出來的範例圖。</sub>
 
 ## 怎麼用
 
@@ -66,6 +70,7 @@ npm run preview     # 在瀏覽器打開 App；網址加 ?access=none 或 ?acces
 npm run screens     # 用英文和中文各滑一輪、走一次解鎖畫面，檢查有沒有文字超出畫面
 npm run screens -- --readme   # 順便重畫這份 README 最上面的圖
 npm run store-shots -- --photos 資料夾   # 拍 App Store 截圖（1320 x 2868），用資料夾裡的 01.jpg、02.jpg… 取代畫出來的風景
+npm run demo -- --photos 資料夾          # 錄示範影片，再用 python3 tools/preview/demo-compose.py 做成 docs/demo.gif 和完整影片（要 ffmpeg、rsvg-convert）
 ```
 
 `npm run screens` 會用 Chrome，或 Playwright 預設的 Chromium。要用別的瀏覽器，加上 `--browser /path/to/chrome`。
