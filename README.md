@@ -8,7 +8,7 @@ Clean up your iPhone photos one swipe at a time: left to delete, right to keep. 
 
 <sub>The real interface, run in a browser with drawn sample pictures.</sub>
 
-> **Status: early prototype.** The swiping rules have unit tests, but the app has not been tried on an iPhone yet, and it is not on the App Store.
+**[Download on the App Store](https://apps.apple.com/app/id6848004601)** · free, with a one-time unlock
 
 ## How it works
 
