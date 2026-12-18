@@ -10,7 +10,7 @@
 
 <p align="center"><img src="docs/demo.gif" alt="照片速配實際操作：往左滑刪除、往右滑留下，確認後刪除，看到省下多少空間" width="320"></p>
 
-<p align="center"><a href="docs/demo-zh.mp4">看 40 秒完整示範影片</a>（<a href="docs/demo-en.mp4">英文版</a>）</p>
+https://github.com/user-attachments/assets/0c855487-2601-4188-a1e0-eaa89009901a
 
 ![照片速配的四個畫面：首頁、往左滑一張照片、待刪除、一輪的結算](docs/screens.zh-TW.png)
 

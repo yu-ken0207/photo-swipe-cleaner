@@ -10,7 +10,7 @@ Free, with a one-time unlock.
 
 <p align="center"><img src="docs/demo.gif" alt="PicCrush in use: swiping photos left to delete and right to keep, confirming, and seeing the space freed" width="320"></p>
 
-<p align="center"><a href="docs/demo-en.mp4">Watch the 40-second demo</a> (<a href="docs/demo-zh.mp4">Traditional Chinese</a>)</p>
+https://github.com/user-attachments/assets/27ecbf88-1d69-416a-a7c9-b527ca0528d7
 
 ![Four screens of PicCrush: home, swiping a photo left, the photos to delete, and the summary of a round](docs/screens.png)
 
