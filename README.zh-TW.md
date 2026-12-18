@@ -8,7 +8,9 @@
 
 <sub>實際的介面，在瀏覽器裡執行，照片是畫出來的範例圖。</sub>
 
-**[在 App Store 下載](https://apps.apple.com/tw/app/id6848004601)** · 免費，可一次買斷解鎖
+<a href="https://apps.apple.com/tw/app/id6848004601"><img src="docs/app-store-badge.svg" alt="在 App Store 下載" height="48"></a>
+
+免費，可一次買斷解鎖。
 
 ## 怎麼用
 
