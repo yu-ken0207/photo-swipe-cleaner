@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { C } from './src/theme';
+import { t } from './src/i18n';
 import { checkAccess, pickMorePhotos, requestAccess, type Access } from './src/photos';
 import { useSession } from './src/session';
 import { Home } from './src/screens/Home';
@@ -68,8 +69,16 @@ function Main() {
     );
   }
 
-  // The picker returns before the person is done choosing; the library change that follows reloads the photos
-  const pickMore = () => pickMorePhotos();
+  // Picking photos one by one is slow for a big library, so offer Full Access next to the system picker.
+  // The picker and Settings both return before the person is done; the library change that follows reloads the photos.
+  const pickMore = () => {
+    if (Platform.OS === 'web') return void pickMorePhotos();
+    Alert.alert(t.morePhotosTitle, t.morePhotosBody, [
+      { text: t.addPhotos, onPress: () => void pickMorePhotos() },
+      { text: t.allowFull, onPress: () => void Linking.openSettings() },
+      { text: t.cancel, style: 'cancel' },
+    ]);
+  };
 
   switch (s.phase) {
     case 'swipe':
