@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/27ecbf88-1d69-416a-a7c9-b527ca0528d7
 
 ## How it works
 
-1. Photos come up oldest first. Swipe left to delete, right to keep, and undo if you slip.
+1. Photos come up newest first. Swipe left to delete, right to keep, and undo if you slip.
 2. After 30 photos you see everything you swiped left. Tap a photo to keep it after all.
 3. Confirm once, and iOS moves the rest to Recently Deleted, where they stay for 30 days.
 4. Next time you continue where you stopped.
@@ -28,7 +28,7 @@ Some details:
 - **Favorites are safe by default.** Swipe one left by mistake and it is kept unless you tap it again.
 - **The space shown is honest.** Photos on the phone and photos only in iCloud are counted separately, and the app reminds you that the space comes back only after you empty Recently Deleted.
 - **English and Traditional Chinese**, following the language of the phone.
-- **Groups.** Besides all photos, swipe through just your screenshots (oldest first), your videos (longest first) or this month (newest first). A photo swiped in one group does not come up again in another.
+- **Groups.** Besides all photos (newest first), swipe through just your screenshots (oldest first), your videos (longest first) or this month (newest first). A photo swiped in one group does not come up again in another.
 - **Free to try, pay once to keep going.** 90 free photos on the first day, then 30 a day. A one-time purchase removes the limit and opens the groups: no subscription, no ads. The purchase goes through Apple's StoreKit only, with no server of ours or anyone else's.
 
 ## Privacy

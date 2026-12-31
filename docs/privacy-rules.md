@@ -26,6 +26,7 @@ How to check:
 | expo-file-system | Saving progress | To check | | |
 | expo-haptics | Vibration | To check | | |
 | expo-image | Showing photos | To check | | |
+| expo-video | Playing videos (only files on the phone; the app gives it no web address) | No: the web addresses in its source are comments only | 58.0.14 | Confirm with a packet capture |
 | expo-localization | Reading the phone's language | To check | | |
 | expo-media-library | Reading and deleting photos | To check | | |
 | expo-status-bar | Status bar | To check | | |

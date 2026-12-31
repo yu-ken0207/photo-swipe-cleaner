@@ -1,6 +1,6 @@
 /**
  * The swiping rules, with no photo library or screen access so they can be unit tested.
- * Photos are sorted oldest first; `index` points at the top card.
+ * Photos come in the order of their group; `index` points at the top card.
  */
 import type { Meta, Photo } from './photos';
 
@@ -189,8 +189,8 @@ export function groupQuery(g: Group, now: Date): GroupQuery {
       return { mediaType: ['video'], sortBy: ['duration', false] };
     case 'month': // just back from a trip or an event: start with the newest
       return { mediaType: ['photo', 'video'], createdAfter: monthStart(now), sortBy: ['creationTime', false] };
-    default:
-      return { mediaType: ['photo', 'video'], sortBy: ['creationTime', true] };
+    default: // the newest first: the latest shots are the easiest to judge
+      return { mediaType: ['photo', 'video'], sortBy: ['creationTime', false] };
   }
 }
 

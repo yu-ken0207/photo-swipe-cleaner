@@ -233,8 +233,8 @@ describe('free photos', () => {
 describe('groups', () => {
   const now = new Date(2026, 11, 17, 15, 30);
 
-  test('all photos: oldest first, photos and videos', () => {
-    expect(groupQuery('all', now)).toEqual({ mediaType: ['photo', 'video'], sortBy: ['creationTime', true] });
+  test('all photos: newest first, photos and videos', () => {
+    expect(groupQuery('all', now)).toEqual({ mediaType: ['photo', 'video'], sortBy: ['creationTime', false] });
   });
 
   test('screenshots: only screenshots, oldest first', () => {

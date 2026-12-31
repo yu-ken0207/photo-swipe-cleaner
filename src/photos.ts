@@ -117,6 +117,19 @@ export async function getMeta(p: Photo): Promise<Meta> {
   return meta;
 }
 
+/**
+ * The file to play a video from. A video that is only in iCloud is downloaded by iOS first, as in the Photos
+ * app. Returns null when it cannot be read.
+ */
+export async function videoFile(p: Photo): Promise<string | null> {
+  try {
+    const info = await ML.getAssetInfoAsync(p.id, { shouldDownloadFromNetwork: true });
+    return info.localUri ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Delete several at once, so iOS asks only once; returns false if the person cancels */
 export async function deletePhotos(ids: string[]): Promise<boolean> {
   try {

@@ -26,6 +26,7 @@ PicCrush 要對使用者做到：**程式碼開源、一次買斷、沒有廣告
 | expo-file-system | 存進度 | 待查 | | |
 | expo-haptics | 震動回饋 | 待查 | | |
 | expo-image | 顯示照片 | 待查 | | |
+| expo-video | 播放影片（只播手機上的檔案，App 不給它網址） | 不會：原始碼裡的網址都只在註解 | 58.0.14 | 抓封包確認 |
 | expo-localization | 讀手機的語言 | 待查 | | |
 | expo-media-library | 讀取、刪除照片 | 待查 | | |
 | expo-status-bar | 狀態列 | 待查 | | |

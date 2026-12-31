@@ -7,6 +7,7 @@ import { groupName, t } from '../i18n';
 import { Deck, type DeckHandle } from '../components/Deck';
 import { Icon } from '../components/Icon';
 import { Chunky } from '../components/Chunky';
+import { VideoPlayer } from '../components/VideoPlayer';
 import type { Session } from '../session';
 import type { Photo } from '../photos';
 
@@ -78,12 +79,24 @@ export function Swipe({ s }: { s: Session }) {
       </View>
 
       <Modal visible={!!open} animationType="fade" onRequestClose={() => setOpen(null)} presentationStyle="overFullScreen" transparent>
-        <Pressable style={styles.full} onPress={() => setOpen(null)} accessibilityLabel={t.close}>
-          {open && <Image source={{ uri: open.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />}
-          <View style={[styles.fullClose, { top: insets.top + 10 }]}>
+        <View style={styles.full}>
+          {open?.isVideo ? (
+            <VideoPlayer photo={open} />
+          ) : (
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} accessibilityLabel={t.close}>
+              {open && <Image source={{ uri: open.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />}
+            </Pressable>
+          )}
+          <Pressable
+            style={[styles.fullClose, { top: insets.top + 10 }]}
+            onPress={() => setOpen(null)}
+            accessibilityRole="button"
+            accessibilityLabel={t.close}
+            hitSlop={10}
+          >
             <Icon name="close" size={22} color={C.ink} stroke={2.6} />
-          </View>
-        </Pressable>
+          </Pressable>
+        </View>
       </Modal>
     </View>
   );
