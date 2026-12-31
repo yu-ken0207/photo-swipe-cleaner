@@ -3,46 +3,47 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useEvent } from 'expo';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { t } from '../i18n';
-import { videoFile, type Photo } from '../photos';
+import type { Photo } from '../photos';
 
-/** Plays a video with sound and the system controls; a video only in iCloud is downloaded first */
+/**
+ * Plays a video with sound and the system controls. The photo library address (ph://) has to be loaded
+ * asynchronously: iOS then hands over a file the app may read, downloading it from iCloud first if needed.
+ * A plain file path from the library cannot be played: the app is not allowed to read it.
+ */
 export function VideoPlayer({ photo }: { photo: Photo }) {
-  const [uri, setUri] = useState<string | null | undefined>(undefined); // undefined while reading the file
+  const player = useVideoPlayer(null, (p) => {
+    p.loop = true;
+  });
+  const [failed, setFailed] = useState(false);
+  const { status } = useEvent(player, 'statusChange', { status: player.status });
 
   useEffect(() => {
     let live = true;
-    videoFile(photo).then((u) => live && setUri(u));
+    setFailed(false);
+    player
+      .replaceAsync(photo.uri)
+      .then(() => live && player.play())
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [photo]);
+  }, [player, photo.uri]);
 
-  if (uri === undefined)
+  if (failed || status === 'error')
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#fff" />
+        <Text style={styles.msg}>{t.cantPlay}</Text>
       </View>
     );
-  if (uri === null) return <CantPlay />;
-  return <Playing uri={uri} />;
-}
-
-function Playing({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = true;
-    p.play();
-  });
-  const { status } = useEvent(player, 'statusChange', { status: player.status });
-
-  if (status === 'error') return <CantPlay />;
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls />;
-}
-
-function CantPlay() {
   return (
-    <View style={styles.center}>
-      <Text style={styles.msg}>{t.cantPlay}</Text>
-    </View>
+    <>
+      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls />
+      {status !== 'readyToPlay' && (
+        <View style={styles.center} pointerEvents="none">
+          <ActivityIndicator size="large" color="#fff" />
+        </View>
+      )}
+    </>
   );
 }
 
